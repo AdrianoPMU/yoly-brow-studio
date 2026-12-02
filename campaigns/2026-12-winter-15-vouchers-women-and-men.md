@@ -1,241 +1,245 @@
-# Campaña 2 · Yoly Brow Studio — Refresh Invierno (15 Vouchers Ombré Powder $397) · Mujeres + Hombres (Regalo para Esposa)
+# Campaña 2 · Yoly Brow Studio — Refresh Invierno (15 Vouchers Ombré Powder $397) · Dos Anuncios (Público Femenino + Regalo de Navidad)
 
 **Cliente:** Yoly Brow Studio · Salinas / Monterey, CA  
 **Workspace ID:** `8ec38ff6-9e02-4ebf-a2b2-96f4ca9ae0cb` · **Cuenta Meta:** `act_1408037880750119`  
-**Oferta base aprobada:** **15 Vouchers de Invierno** — Ombré Powder Brows a **$397** (precio regular **$550**, ahorro de **$153**) · Depósito de **$75** (se abona al total) para apartar la cita.  
-**Baseline de control (Nov 2026):** Video Ombré $397 generó **62 leads a $5.59 CPL** ($5.41 en los últimos 7 días, CTR 2.14%). La imagen de Laminado ($189) subió a $34.29 CPL y se va a pausar para mover presupuesto a Ombré.  
-**Material real disponible en este repo (`media/`):** `ba-1` a `ba-4` (antes/después reales), `resultado-1` a `resultado-4`, `diseno.jpg`, `yoly.jpg`, `yoly-cara.jpg`, `reaccion.mp4` (video real de reacción de clienta).
+**Oferta base aprobada:** **15 Vouchers de Invierno (pool compartido único de 15 cupos entre ambas páginas)** — Ombré Powder Brows a **$397** (valor **$550**, ahorro de **$153**) · Depósito de **$75** (se abona al total de $397) o tarjeta de regalo completa de **$397**.  
+**Baseline de control (Nov 2026):** Video Ombré $397 generó **62 leads a $5.59 CPL** ($5.41 últimos 7 días, CTR 2.14%). La imagen de Laminado ($189) subió a $34.29 CPL y se pausa para concentrar presupuesto en Ombré.  
+**Material real disponible en `media/`:** `reaccion.mp4` (reacción real de clienta), `diseno.jpg`, `yoly.jpg`, `yoly-cara.jpg`, `resultado-1.jpg` a `resultado-4.jpg` (para anuncios pagados) y `ba-1` a `ba-4` (solo para la landing page / contenido orgánico, NO en anuncios pagados).
 
-> **Estructura de dos destinos (aprobada):**
-> 1. **Anuncio 1 — Mujeres (Invierno · 15 Vouchers):** envía a la página de voucher de invierno (`yolybrowstudio.com/voucher` actualizada con wrapper de Invierno / 15 vouchers a $397).
-> 2. **Anuncio 2 — Hombres ("Regala Cejas a tu Esposa"):** envía a una página dedicada de **Voucher / Certificado de Regalo para Esposa** (ej. `yolybrowstudio.com/regalo-esposa` o página de Gift Card / voucher regalo en Agenda Llena) donde él aparta 1 de los 15 vouchers a $397 ($75 depósito o tarjeta de regalo) y recibe un certificado digital listo para entregar, mientras **ella elige su fecha y diseño**.
+> **Bloqueadores obligatorios antes de activar anuncios ($0 gastado hasta completar):**
+> - [ ] **Conectar Stripe o Square en el workspace de Yoly** (`8ec38ff6-9e02-4ebf-a2b2-96f4ca9ae0cb` — al 1 dic tenía 0 procesadores conectados y $0 depósitos cobrados) y activar **Tarjetas de Regalo** en Agenda Llena.
+> - [ ] **Confirmar pool compartido de 15 cupos:** ambos destinos (`yolybrowstudio.com/voucher` y `yolybrowstudio.com/regalo-esposa`) descuentan del mismo límite de 15; un lugar queda asegurado **al completar el pago ($75 depósito o tarjeta de $397)**, no solo al llenar el formulario. Pausar anuncios al llegar a 0.
+> - [ ] **Verificar referencia de $550 (CA Bus. & Prof. Code §17501):** confirmar si Yoly cobró $550 en los últimos 90 días; mientras tanto, usar **"valor $550"** en anuncios en lugar de "precio regular $550".
+> - [ ] **Probar flujo completo de regalo antes de lanzar:** pago de tarjeta $397 (y depósito $75) → entrega automática del certificado digital → reserva de cita de ella.
+> - [ ] **Confirmar con Yoly política si la destinataria del regalo no es candidata PMU** (`[PLACEHOLDER: crédito para otro servicio o reembolso — confirmar con Yoly]`).
 
 ---
 
-# PARTE A · ANUNCIO PARA MUJERES (WINTER 15-VOUCHER REFRESH)
+# PARTE A · ANUNCIO 1 — WINTER 15-VOUCHER REFRESH (PÚBLICO FEMENINO)
 
 ## 1. Lectura del mercado
-- **Deseo principal:** Despertar arreglada todas las mañanas de invierno — lista para cenas, posadas, trabajo y fotos familiares sin batallar con el lápiz de cejas `[Whitman: social approval + comfort]`.
-- **Nivel de conciencia:** Nivel 3–4 (conoce las cejas permanentes pero le preocupa que se vean oscuras/tatuadas o pospone por el precio de $550) `[Schwartz: awareness 3–4]`.
-- **Etapa de sofisticación:** Etapa 2–3 en Salinas/Monterey. El video anterior ya corrió un mes completo; toca refrescar el **wrapper estacional** (Invierno / 15 vouchers), el gancho visual y los primeros 3 segundos sin perder la oferta ganadora de $397 `[Hormozi: fatigue order — creative → hook → wrapper]`.
+- **Deseo principal:** Empezar el Año Nuevo con cejas suaves, parejas y naturales sin dibujarlas cada mañana `[Whitman: social approval + comfort]`.
+- **Nivel de conciencia:** Nivel 3–4 (quiere cejas hechas pero teme que se vean oscuras/tatuadas o pospone por el valor de $550) `[Schwartz: awareness 3–4]`.
+- **Etapa de sofisticación:** Etapa 2–3 en Salinas/Monterey. El video anterior ya corrió un mes; refrescamos el **wrapper de Invierno (15 vouchers)** y el gancho visual manteniendo la oferta ganadora de $397 `[Hormozi: fatigue order — creative → hook → wrapper]`.
+- **Alineación con la setter (Dec 1):** Priorizar **cita directa de procedimiento con depósito de $75** (en noviembre 67% de las consultas gratis se cayeron); mencionar **revisión previa + diseño personalizado aprobado por ti antes de empezar**, sin empujar consulta telefónica gratis como paso principal.
+- **Sanación real PMU:** Ombré Powder tarda 7–14 días en sanar; el copy promete **llegar lista al Año Nuevo / enero** (o agendar esta semana para sanar a tiempo).
 
 ## 2. Ángulos (3 opciones — liderar con #1)
-1. **Liderar con este — "Cejas suaves efecto polvo para las fiestas (15 vouchers de invierno)":** Envoltorio estacional real + rompe el miedo #1 ("no es tatuaje oscuro, es efecto polvo suave") + escasez real de 15 cupos `[Schwartz: mechanism + seasonal urgency]`.
-2. **Reacción real al espejo (`media/reaccion.mp4`):** Abrir con la sonrisa real de una clienta de Yoly viéndose al espejo — prueba emocional inmediata antes de mencionar el precio `[Whitman: mental movie + social proof]`.
-3. **Ahorro de tiempo diario:** "20 minutos extra cada mañana todo el invierno" — convierte $397 en comodidad diaria durante 1–3 años `[Whitman: price framing]`.
+1. **Liderar con este — "15 Vouchers de Invierno: cejas suaves efecto polvo para empezar el Año Nuevo lista":** Envoltorio estacional real + rompe miedo #1 ("no es tatuaje oscuro, primero ves el diseño en tu cara") + escasez real de 15 cupos `[Schwartz: mechanism + seasonal urgency]`.
+2. **Reacción real al espejo (`media/reaccion.mp4`):** Abrir con la sonrisa real de una clienta de Yoly viéndose al espejo antes de mencionar el precio `[Whitman: social proof]`.
+3. **Rutina sin lápiz todo el invierno:** Ahorrar tiempo cada mañana con un resultado que dura meses/años `[Whitman: price framing]`.
 
-## 3. Hooks — Mujeres (10 variaciones etiquetadas)
+## 3. Hooks — Público Femenino (8 variaciones etiquetadas · Policy-Safe)
 
 ### Español
-1. `Mujeres de Salinas y Monterey: Yoly abrió solo 15 vouchers de invierno para cejas Ombré Powder.` `[address directly + mechanism · awareness 3]`
-2. `Si quieres despertar lista para las fotos de diciembre sin pelearte con el lápiz cada mañana, mira este antes y después.` `[make it vivid · awareness 3]`
-3. `Esto no es tatuaje oscuro ni marcado. Es Ombré Powder: efecto polvo suave diseñado a la forma de tu rostro aquí en Salinas.` `[contradict a belief + mechanism · awareness 3–4]`
-4. `Mira la cara de esta clienta en Salinas cuando vio sus cejas nuevas por primera vez.` `[social proof + curiosity · awareness 4]`
-5. `Quedan 15 vouchers de invierno en Yoly Brow Studio: Ombré Powder Brows por $397 (precio normal $550).` `[direct offer + specificity · awareness 1–2]`
-6. `¿Cuánto tiempo te ahorras si este invierno ya no te dibujas las cejas ni una sola mañana?` `[challenge + stretch over time · awareness 3–4]`
-7. `Cejas que se ven igual de bonitas en la cena de Navidad que el lunes a las 7 de la mañana.` `[stretch over time · awareness 3]`
+1. `Salinas y Monterey: Yoly Brow Studio abrió solo 15 vouchers de invierno para cejas Ombré Powder.` `[address directly + scarcity · awareness 3]`
+2. `Empieza el Año Nuevo con cejas efecto polvo suaves y naturales — sin dibujártelas cada mañana.` `[make it vivid · awareness 3]`
+3. `Esto no es tatuaje oscuro ni marcado. En Yoly Brow Studio primero dibujamos tu diseño con lápiz y no empezamos hasta que te encante.` `[contradict a belief + mechanism · awareness 3–4]`
+4. `Mira esta reacción real en Salinas al ver sus cejas Ombré Powder terminadas.` `[social proof + curiosity · awareness 4]`
+5. `Solo 15 vouchers de invierno en Salinas: Ombré Powder Brows a $397 (valor $550).` `[direct offer + specificity · awareness 1–2]`
+6. `Cejas que se ven igual de bonitas en la cena de Año Nuevo que un lunes temprano.` `[stretch over time · awareness 3]`
 
 ### English
-8. `Salinas & Monterey women: Yoly just opened 15 Winter Vouchers for soft, natural Ombré Powder Brows.` `[address directly + scarcity · awareness 3]`
-9. `No harsh, dark tattoo look — soft powdered brows custom-mapped to your face, ready for every holiday photo.` `[contradict a belief + mechanism · awareness 3–4]`
-10. `15 Winter Vouchers in Salinas: Ombré Powder Brows for $397 (normally $550) — claim yours before they're gone.` `[direct offer + specificity · awareness 1–2]`
+7. `Salinas & Monterey: Yoly Brow Studio just released 15 Winter Vouchers for soft, natural Ombré Powder Brows.` `[address directly + scarcity · awareness 3]`
+8. `No harsh, dark tattoo look — custom-mapped Ombré Powder Brows in Salinas for $397 ($550 value · 15 winter spots).` `[contradict a belief + offer · awareness 3]`
 
-## 4. Meta Ad Copy — Mujeres
+## 4. Meta Ad Copy — Público Femenino
 
 ### Primary Text · Español (Corto — Feed / Reels)
 > ❄️ OFERTA DE INVIERNO EN SALINAS / MONTEREY ❄️
 >
-> Despierta lista para cada cena, posada y foto de diciembre sin pasar 20 minutos dibujándote las cejas cada mañana.
+> Empieza el Año Nuevo despertando con cejas suaves, definidas y naturales — sin depender del lápiz cada mañana.
 >
-> En **Yoly Brow Studio** no hacemos cejas oscuras ni marcadas: trabajamos **Ombré Powder Brows** efecto polvo suave, diseñadas paso a paso para la forma de tu cara.
+> En **Yoly Brow Studio** trabajamos **Ombré Powder Brows** efecto sombra suave, con diseño personalizado a la forma de tu rostro (y no empezamos hasta que tú apruebes la forma en el espejo).
 >
-> Abrimos solo **15 vouchers de invierno**:
-> • Ombré Powder Brows a **$397** (precio regular $550 — ahorras $153)
-> • Diseño personalizado previo antes de empezar
-> • Consulta de 15 min para revisar tu caso y resolver dudas
-> • Apartas tu voucher gratis hoy y tu cita se asegura con $75 de depósito (se abona al total)
+> Abrimos **solo 15 vouchers de invierno** (cupos limitados):
+> • Ombré Powder Brows a **$397** (valor $550 — ahorras $153)
+> • Revisión previa de tu piel/cejas + diseño personalizado antes de empezar
+> • Pides tu voucher gratis hoy (válido 7 días para agendar tu cita antes del 31 de enero)
+> • Tu lugar queda asegurado al agendar con **$75 de depósito** (se abonan a tus $397)
 >
-> Toca **"Obtener oferta"** abajo y aparta uno de los 15 vouchers antes de que se terminen 👇
+> Toca **"Obtener oferta"** abajo antes de que se terminen los 15 cupos 👇
 
-### Primary Text · Español (Largo — Para audiencia fría nivel 4)
-> Muchas mujeres en Salinas quieren hacerse las cejas desde hace meses, pero siempre las frena lo mismo: *"¿Y si me quedan demasiado oscuras o artificiales?"*
+### Primary Text · Español (Largo — Audiencia fría nivel 4)
+> Muchas personas en Salinas llevan meses queriendo hacerse las cejas, pero siempre frena la misma duda: *"¿Y si me quedan demasiado oscuras o artificiales?"*
 >
-> Por eso en **Yoly Brow Studio** primero diseñamos tus cejas con lápiz sobre tu propia estructura facial y **no empezamos hasta que tú te veas al espejo y te encante la forma**.
+> Por eso en **Yoly Brow Studio** primero revisamos tu caso, medimos tu estructura facial y trazamos el diseño con lápiz. **No tocamos nada hasta que tú te ves al espejo y dices "así me encanta".**
 >
-> La técnica **Ombré Powder** deja un degradado suave — más ligero al inicio y definido en la cola — como si trajeras sombra de cejas recién hecha, todos los días.
+> La técnica **Ombré Powder** crea un degradado suave — más ligero al inicio y definido en la cola — como si trajeras sombra de cejas recién hecha todos los días.
 >
 > Para cerrar el año, Yoly abrió **solo 15 vouchers de invierno**:
-> • Precio especial de invierno: **$397** (normalmente $550)
-> • Ahorras **$153**
-> • Incluye consulta previa de 15 minutos
-> • Tu voucher llega por texto en minutos y tiene vigencia de 7 días
-> • Cuando elijas tu día, solo dejas $75 de depósito que se descuentan de tus $397
+> • Precio de invierno: **$397** (valor $550 — ahorras $153)
+> • Revisión previa + diseño personalizado incluido
+> • Tu voucher llega por texto en minutos y tienes **7 días para agendar** (para citas hasta el 31 de enero)
+> • Tu cita y precio quedan asegurados con **$75 de depósito** (se descuentan de tus $397; el día de tu cita solo pagas los $322 restantes)
 >
-> Toca **"Obtener oferta"**, llena tus datos en 30 segundos y asegura uno de los 15 lugares de diciembre 👇
+> Toca **"Obtener oferta"** abajo y pide el tuyo en 30 segundos 👇
 
 ### Primary Text · English
 > ❄️ WINTER OFFER IN SALINAS / MONTEREY ❄️
 >
-> Wake up ready for every holiday dinner and busy winter morning — without fighting a brow pencil every day.
+> Start the New Year waking up with soft, natural, custom-mapped brows — without spending every morning with a brow pencil.
 >
-> At **Yoly Brow Studio**, we specialize in soft, natural **Ombré Powder Brows** mapped to your face shape before we ever begin (never harsh or overly dark).
+> At **Yoly Brow Studio**, we specialize in **Ombré Powder Brows** mapped to your face shape first (we never begin until you see the outline in the mirror and love it).
 >
-> Yoly just released **15 Winter Vouchers**:
-> • Ombré Powder Brows for **$397** (regularly $550 — save $153)
-> • Custom brow mapping approved by you first
-> • Free 15-minute phone consult to review your brows
-> • Claim your voucher free today; $75 deposit locks your appointment (applied toward the $397)
+> Yoly released **only 15 Winter Vouchers**:
+> • Ombré Powder Brows for **$397** ($550 value — save $153)
+> • Pre-session brow review + custom mapping included
+> • Claim your voucher free today — **7 days to book** (for appointments through Jan 31)
+> • Your spot is locked when you book with a **$75 deposit** (applied to the $397; $322 remaining at your visit)
 >
-> Tap **"Get Offer"** below to grab one of the 15 winter vouchers before they're claimed 👇
+> Tap **"Get Offer"** below to claim one of the 15 winter vouchers 👇
 
-### Headlines, Descriptions & CTA (Mujeres)
+### Headlines, Descriptions & CTA (Público Femenino)
 - **Headline ES 1:** `❄️ 15 Vouchers de Invierno — Cejas a $397`
-- **Headline ES 2:** `Ombré Powder en Salinas ($153 OFF Invierno)`
+- **Headline ES 2:** `Ombré Powder en Salinas ($153 de Ahorro)`
 - **Headline EN:** `❄️ 15 Winter Vouchers — Ombré Brows $397`
-- **Description ES:** `Antes $550 · Diseño personalizado · Cupos limitados`
-- **Description EN:** `Normally $550 · Custom mapped · Only 15 spots`
+- **Description ES:** `Valor $550 · Diseño personalizado · Solo 15 cupos`
+- **Description EN:** `$550 value · Custom mapped · Only 15 spots`
 - **CTA Button:** `GET_OFFER` → `https://yolybrowstudio.com/voucher`
 
-## 5. Guión de Video (30 s — Refresh Mujeres)
-*(Precio solo en las pastillas en pantalla para poder reutilizar el audio sin regrabar)*
+## 5. Guión de Video (30 s — Refresh Público Femenino · Sin antes/después en el ad)
+*(Precio solo en pastillas en pantalla para re-render gratis si cambia; antes/después reales viven en la landing page)*
 
 **Pastillas fijas arriba:**
 - Línea 1: `❄️ oferta de invierno · salinas / monterey`
-- Línea 2: `15 vouchers ombré powder a $397 (antes $550)`
+- Línea 2: `solo 15 vouchers ombré powder a $397 (valor $550)`
 
 | Seg | Visual (`yoly-brow-studio/media/`) | Audio (ES) |
 |---|---|---|
-| 0–3 s | Clip `reaccion.mp4` (clienta viéndose al espejo) o corte rápido `ba-1-antes.jpg` → `ba-1-despues.jpg` | "Mujeres de Salinas y Monterey: si quieren despertar listas para todas las fotos de diciembre, miren esto." |
-| 3–10 s | `ba-2-antes.jpg` → `ba-2-despues.jpg` + `diseno.jpg` | "Esto no es ese tatuaje oscuro que da miedo. Son cejas Ombré Powder, suaves como maquillaje en polvo, diseñadas primero a tu cara antes de empezar." |
-| 10–18 s | `ba-3-antes.jpg` → `ba-3-despues.jpg` + `yoly.jpg` | "Yoly Brow Studio acaba de abrir solo quince vouchers con precio especial de invierno, incluyendo tu consulta previa de quince minutos." |
-| 18–25 s | `ba-4-antes.jpg` → `ba-4-despues.jpg` + `resultado-2.jpg` | "Apartar tu voucher hoy no te cuesta nada. Toca el botón aquí abajo, deja tus datos y te llega directo por texto." |
-| 25–30 s | `resultado-1.jpg` + flecha hacia el botón CTA | "Tu voucher dura siete días — apártalo ya antes de que se acaben los quince." |
+| 0–4 s | `reaccion.mp4` (clienta real feliz viéndose al espejo) | "Salinas y Monterey: así se ve empezar el Año Nuevo con cejas listas todos los días." |
+| 4–11 s | `diseno.jpg` + `resultado-1.jpg` | "Esto no es ese tatuaje oscuro que da miedo. Son cejas Ombré Powder, suaves como sombra en polvo, diseñadas primero a tu cara antes de empezar." |
+| 11–18 s | `yoly.jpg` + `resultado-2.jpg` | "Yoly Brow Studio abrió solo quince vouchers con precio especial de invierno, con revisión previa y diseño personalizado incluido." |
+| 18–25 s | `resultado-3.jpg` + `resultado-4.jpg` | "Pide tu voucher gratis hoy tocando el botón de abajo y te llega directo por texto." |
+| 25–30 s | `yoly-cara.jpg` + flecha CTA | "Tienes siete días para agendar tu cita antes de que se llenen los quince lugares." |
 
-## 6. Spec rápido de actualización de página (Winter 15 Vouchers — Mujeres)
-- **Top bar:** `❄️ Oferta de Invierno en Salinas · Quedan 15 vouchers de Ombré Powder a $397 (antes $550)`
-- **Hero H1:** `Despierta con cejas suaves y naturales todo el invierno`
-- **Subtítulo:** `15 vouchers de invierno en Yoly Brow Studio: $397 en lugar de $550. Diseño personalizado + consulta previa incluida.`
-- **Nota de depósito clara:** `Apartar tu voucher hoy es gratis (válido 7 días). Al agendar tu cita aseguras tu lugar con $75 de depósito, abonados a tus $397.`
+## 6. Actualización de página (`yolybrowstudio.com/voucher`) + SMS de seguimiento
+- **Top bar:** `❄️ Oferta de Invierno en Salinas · Solo 15 vouchers de Ombré Powder a $397 (valor $550) · [contador real compartido]`
+- **Hero H1:** `Empieza el Año Nuevo con cejas suaves y naturales`
+- **Términos claros:** `Pide tu voucher gratis hoy (válido 7 días para agendar citas hasta el 31 de enero). Tu lugar queda asegurado al agendar con $75 de depósito (se abonan a los $397).`
+- **SMS inmediato tras pedir voucher (ES — corto, con pregunta):**
+  ```text
+  ¡Hola [Nombre]! Soy la asistente de Yoly Brow Studio en Salinas 💕 Ya tienes tu Voucher de Invierno ($397 en lugar de $550, válido 7 días para agendar). ¿Tienes trabajo previo en tus cejas o sería tu primera vez?
+  ```
 
 ---
 
-# PARTE B · ANUNCIO PARA HOMBRES ("REGALA CEJAS A TU ESPOSA")
+# PARTE B · ANUNCIO 2 — REGALO DE NAVIDAD ("REGALA CEJAS A ELLA")
 
 ## 1. Lectura del mercado
-- **Deseo principal:** Darle a su esposa/pareja un regalo de Navidad/invierno que de verdad la haga feliz y se note pensado, **sin adivinar tallas, perfumes ni perder horas en el mall** `[Whitman: romance + status/winning + ease]`.
-- **Nivel de conciencia:** Nivel 4–5 respecto al PMU (muchos hombres ni sabían que podían regalar cejas, pero **sí** sienten el problema de "¿qué le regalo a mi esposa este año?") `[Schwartz: awareness 4–5]`.
-- **Etapa de sofisticación:** Etapa 1–2! Casi ningún estudio de PMU en Salinas/Monterey corre anuncios directos para esposos en diciembre — el ángulo destaca inmediatamente en su feed `[Schwartz: sophistication 1–2]`.
-- **Objección #1 del hombre (que debemos resolver en el anuncio Y en la página):** *"No sé qué forma, color ni día quiere ella."* → **Solución inmediata:** *"Tú solo apartas el voucher/certificado de regalo hoy; ella elige la fecha y Yoly diseña las cejas a la medida de su rostro."* `[Schwartz: reframe the objection]`.
+- **Deseo principal:** Dar un regalo de Navidad que de verdad sorprenda y se note pensado, **sin adivinar tallas, tonos ni fechas** `[Whitman: romance + status/winning + ease]`.
+- **Nivel de conciencia:** Nivel 4–5 sobre PMU (busca regalo de Navidad en diciembre; no necesita saber nada de cejas si el proceso toma 2 minutos y ella elige su día) `[Schwartz: awareness 4–5]`.
+- **Etapa de sofisticación:** ¡Etapa 1–2! Casi ningún estudio de PMU en Salinas/Monterey corre un anuncio directo de certificado de regalo navideño `[Schwartz: sophistication 1–2]`.
+- **Meta Policy (Step 10 — Cero Personal Attributes):** La segmentación por género (Hombres 25–54) ocurre en el **Ad Set de Meta**, NO asumiendo el género ni el estado civil en el texto del anuncio. Usamos copy liderado por el regalo (`"Un regalo de Navidad en Salinas con el que no fallas — ella elige su fecha"` en vez de `"Hombres, ¿qué le regalas a tu esposa?"`).
+- **Cumplimiento California Gift Card (CA Civil Code §1749.5):** El valor pagado en una tarjeta de regalo **NUNCA vence** en California. Si compra la tarjeta de $397, el valor en dólares no expira nunca (solo los 15 cupos promocionales de compra cierran el 23 de diciembre / al agotarse).
+- **Flujo sin fricción (Direct Checkout):** Los compradores de regalo tienen alta intención y poco tiempo. El camino principal es **comprar la Tarjeta de Regalo digital de $397 directo en Agenda Llena** (entrega certificado digital al instante). Si eligen apartar con **$75 de depósito**, aclarar explícitamente que **el comprador cubre los $322 restantes** antes o el día de la cita para que ella no pague nada.
 
 ## 2. Ángulos (3 opciones — liderar con #1)
-1. **Liderar con este — "El regalo de Navidad con el que NO fallas (y ella elige su fecha)":** Ataca el estrés de comprar regalo en diciembre + quita 100% la duda técnica (sin tallas, sin adivinar gustos, certificado listo para regalar) `[Hormozi: bottom of value equation — zero effort]`.
-2. **"Regálale 20 minutos extra cada mañana":** Traduce el servicio de belleza a un beneficio que cualquier esposo entiende al instante (menos estrés en las mañanas, más confianza y tiempo juntos) `[Whitman: means-end chain]`.
-3. **"Solo 15 vouchers de invierno ($397 en vez de $550) — queda como rey sin pagar de más":** Ancla de valor real ($153 de ahorro) + urgencia de diciembre `[Hopkins: price framing]`.
+1. **Liderar con este — "El regalo de Navidad en Salinas con el que no fallas (ella elige fecha y diseño)":** Elimina 100% el riesgo de regalar algo equivocado `[Hormozi: zero effort]`.
+2. **"Regálale tiempo libre cada mañana":** Traduce el servicio a un beneficio cotidiano que cualquiera entiende `[Whitman: means-end chain]`.
+3. **"Certificado digital listo en 2 minutos · $397 (valor $550)"**: Velocidad + ahorro de $153 + cero filas en el mall `[Hopkins: specificity + speed]`.
 
-## 3. Hooks — Hombres (10 variaciones etiquetadas)
+## 3. Hooks — Regalo de Navidad (8 variaciones etiquetadas · Policy-Safe)
 
 ### Español
-1. `Hombres en Salinas y Monterey: si todavía no sabes qué regalarle a tu esposa esta Navidad, este es el regalo con el que no fallas.` `[address directly + name the problem · awareness 4]`
-2. `Olvídate del perfume genérico: regálale unas cejas Ombré Powder Brows que va a amar cada mañana durante años.` `[knock out alternatives + stretch over time · awareness 4]`
-3. `¿No sabes qué talla ni qué color le gusta? Aquí no tienes que adivinar nada: tú le das el certificado, ella elige su fecha.` `[remove the work + reframe objection · awareness 4]`
-4. `El regalo que toda mujer quiere pero casi nunca se compra sola — ahora con $153 de descuento en Salinas.` `[curiosity + price framing · awareness 4]`
-5. `Quedas como rey en 2 minutos: aparta 1 de los 15 vouchers de invierno para tu esposa en Yoly Brow Studio ($397, normal $550).` `[speed + direct offer · awareness 3]`
-6. `Regálale 20 minutos extra cada mañana: cejas Ombré Powder en Salinas con certificado digital listo para Navidad.` `[make it vivid + ease · awareness 4]`
-7. `Hombres de Salinas: quedan 15 vouchers de regalo para tu esposa antes de Navidad (ahorras $153).` `[address directly + real urgency · awareness 3]`
+1. `Un regalo de Navidad en Salinas con el que no fallas: Ombré Powder Brows en Yoly Brow Studio — ella elige su fecha.` `[offer + remove the work · awareness 4]`
+2. `Sin adivinar tallas, tonos ni horarios: entrega el certificado digital de regalo y ella agenda cuando mejor le convenga.` `[remove the work + reframe objection · awareness 4]`
+3. `Olvídate de las filas del mall: un regalo en Salinas que va a disfrutar todas las mañanas durante años.` `[knock out alternatives + stretch over time · awareness 4]`
+4. `Solo 15 certificados de regalo de invierno en Salinas: Ombré Powder Brows a $397 (valor $550, ahorras $153).` `[direct offer + specificity · awareness 3]`
+5. `Listo en 2 minutos: certificado digital de Yoly Brow Studio para entregar en Navidad (el saldo de regalo nunca vence).` `[speed + risk reversal · awareness 3–4]`
+6. `Un detalle diferente para esta Navidad en Salinas y Monterey: cejas suaves y naturales diseñadas a su gusto.` `[newness + local callout · awareness 4]`
 
 ### English
-8. `Men in Salinas & Monterey: still figuring out what to get your wife for Christmas? Here's the gift you can't get wrong.` `[address directly + name the problem · awareness 4]`
-9. `No guessing sizes, shades, or dates — gift your wife Ombré Powder Brows in Salinas ($397 winter voucher, normally $550). She picks her date.` `[remove the work + offer · awareness 3–4]`
-10. `Give her 20 extra minutes every morning (and win Christmas in 2 minutes). Only 15 winter gift vouchers in Salinas.` `[make it vivid + speed · awareness 4]`
+7. `A Christmas gift in Salinas you can't go wrong with: Ombré Powder Brows at Yoly Brow Studio — she picks her own date.` `[offer + remove the work · awareness 4]`
+8. `No guessing sizes, shades, or dates: gift a $397 Ombré Powder Brows digital certificate ($550 value, 15 winter spots) ready in 2 minutes.` `[remove the work + speed · awareness 3–4]`
 
-## 4. Meta Ad Copy — Hombres (Regalo para Esposa)
+## 4. Meta Ad Copy — Regalo de Navidad
 
 ### Primary Text · Español (Corto — Feed / Reels)
-> 🎄 HOMBRES EN SALINAS / MONTEREY: EL REGALO CON EL QUE NO FALLAS 🎄
+> 🎄 UN REGALO DE NAVIDAD EN SALINAS CON EL QUE NO FALLAS 🎄
 >
-> ¿Todavía pensando qué regalarle a tu esposa o pareja esta Navidad?
+> Regala una sesión de **Ombré Powder Brows** en **Yoly Brow Studio** — cejas suaves, naturales y diseñadas a la medida de su rostro.
 >
-> Regálale una sesión de **Ombré Powder Brows** en **Yoly Brow Studio** — cejas suaves, naturales y diseñadas a la medida de su rostro. Es el regalo que ella sí usa todos los días.
+> **Cero adivinanzas:**
+> • **Solo 15 cupos de invierno** a **$397** (valor $550 — ahorras $153)
+> • Recibes tu **certificado digital de regalo** listo para enviar o imprimir
+> • **Ella elige su fecha** y aprueba su diseño personalizado con Yoly antes de empezar
+> • El valor pagado de la tarjeta de regalo **nunca vence**
 >
-> Y lo mejor: **tú no tienes que adivinar nada.**
-> • Solo **15 vouchers de regalo de invierno** a **$397** (precio normal $550 — ahorras $153)
-> • Recibes tu **certificado de regalo listo para entregar** en Navidad
-> • **Ella elige el día y la hora** de su cita después de las fiestas
-> • Yoly hace el diseño personalizado con ella antes de empezar
->
-> Aparta tu voucher hoy en 60 segundos tocando **"Obtener oferta"** abajo 👇
+> Toca **"Comprar ahora"** (o **"Obtener oferta"**) abajo y déjalo listo en 2 minutos 👇
 
 ### Primary Text · Español (Largo — Historia / Confianza)
-> Todos los años pasa lo mismo: llegas a mediados de diciembre buscando un regalo para tu esposa y terminas entre flores que duran una semana o algo que no sabes si le va a quedar.
+> Cada diciembre pasa lo mismo: buscas un regalo especial que no termine guardado en un cajón ni dependa de adivinar tallas o perfumes.
 >
-> Si tu esposa se maquilla las cejas cada mañana, hay un regalo que de verdad le va a cambiar la rutina: **unas cejas Ombré Powder Brows hechas a su medida en Yoly Brow Studio (Salinas)**.
+> Una sesión de **Ombré Powder Brows en Yoly Brow Studio (Salinas)** es un detalle que se disfruta todas las mañanas — y lo mejor es que **no necesitas saber nada de belleza para regalarlo**:
 >
-> ¿Cómo funciona para ti? Súper fácil:
-> 1️⃣ Tocas el botón y apartas uno de los **15 vouchers de invierno** a **$397** (en lugar de $550 — ahorras $153).
-> 2️⃣ Aseguras su lugar con **$75 de depósito** (se descuentan del total) o compras la tarjeta de regalo completa.
-> 3️⃣ Te mandamos el **certificado de regalo listo para imprimir o enviar**, y ella agenda su cita cuando mejor le convenga.
+> 1️⃣ Aseguras 1 de los **15 cupos de invierno a $397** (valor $550 — ahorras $153) comprando la tarjeta de regalo digital (o apartando con $75 de depósito y liquidando los $322 antes de su cita para que ella no pague nada).
+> 2️⃣ Recibes el **certificado digital de Yoly Brow Studio** al instante, listo para entregar en Navidad.
+> 3️⃣ Ella escoge su fecha cuando quiera y Yoly diseña sus cejas paso a paso con ella antes de empezar.
 >
-> Sin filas, sin adivinar tallas y con un regalo que va a disfrutar todos los días.
-> Toca **"Obtener oferta"** antes de que se terminen los 15 vouchers de diciembre 👇
+> Sin filas, sin adivinanzas y con valor de tarjeta de regalo que nunca vence.
+> Toca abajo antes de que se terminen los 15 cupos de diciembre 👇
 
 ### Primary Text · English
-> 🎄 MEN IN SALINAS / MONTEREY: THE CHRISTMAS GIFT YOU CAN'T MISS ON 🎄
+> 🎄 A CHRISTMAS GIFT IN SALINAS YOU CAN'T GO WRONG WITH 🎄
 >
-> Still not sure what to get your wife this year? Skip the last-minute mall trip and gift her something she'll love every single morning: **Ombré Powder Brows at Yoly Brow Studio**.
+> Skip the last-minute mall trip and gift something she'll love every single morning: **Ombré Powder Brows at Yoly Brow Studio**.
 >
-> Zero guesswork for you:
-> • Only **15 Winter Gift Vouchers** at **$397** (normally $550 — save $153)
-> • You get a **ready-to-gift digital certificate** for Christmas morning
-> • **She picks her own appointment date** and approves her custom brow shape with Yoly first
-> • Lock it in today in 60 seconds ($75 deposit applied toward the $397, or gift in full)
+> Zero guesswork:
+> • **Only 15 Winter Gift Spots** at **$397** ($550 value — save $153)
+> • Instant **digital gift certificate** ready to print or send for Christmas morning
+> • **She chooses her own appointment date** and approves her custom brow shape with Yoly first
+> • Paid gift card value **never expires**
 >
-> Tap **"Get Offer"** below to claim one of the 15 gift vouchers 👇
+> Tap below to lock in one of the 15 winter gift certificates in 2 minutes 👇
 
-### Headlines, Descriptions & CTA (Hombres)
-- **Headline ES 1:** `🎄 Regala Cejas a tu Esposa ($397 · Antes $550)`
-- **Headline ES 2:** `El Regalo de Navidad en Salinas (Ella Elige Fecha)`
-- **Headline EN:** `🎄 Gift Your Wife Ombré Brows ($397 · Save $153)`
-- **Description ES:** `15 vouchers de invierno · Certificado listo para regalar`
-- **Description EN:** `15 winter vouchers · Printable gift certificate included`
-- **CTA Button:** `GET_OFFER` → `[URL de la página dedicada de Regalo para Esposa]`
+### Headlines, Descriptions & CTA (Regalo de Navidad)
+- **Headline ES 1:** `🎄 Regala Ombré Brows en Salinas ($397)`
+- **Headline ES 2:** `Certificado de Regalo · Ella Elige Su Fecha`
+- **Headline EN:** `🎄 Gift Ombré Brows in Salinas ($397)`
+- **Description ES:** `Valor $550 · Certificado digital · Solo 15 cupos`
+- **Description EN:** `$550 value · Digital certificate · 15 spots only`
+- **CTA Button:** `SHOP_NOW` (o `GET_OFFER`) → `https://yolybrowstudio.com/regalo-esposa`
 
-## 5. Guión de Video (25–30 s — Anuncio Hombres)
+## 5. Guión de Video (25–30 s — Regalo de Navidad · Policy-Safe)
+*(La reacción real `reaccion.mp4` se presenta honestamente como resultado real de una clienta del estudio — sin insinuar que fue un regalo)*
 
 **Pastillas fijas arriba:**
-- Línea 1: `🎄 regalo de navidad para tu esposa · salinas`
-- Línea 2: `15 vouchers de regalo a $397 (antes $550)`
+- Línea 1: `🎄 certificado de regalo · salinas / monterey`
+- Línea 2: `solo 15 cupos de invierno a $397 (valor $550)`
 
 | Seg | Visual | Audio (ES) |
 |---|---|---|
-| 0–4 s | `reaccion.mp4` (clienta sonriendo feliz al verse al espejo) + texto `El regalo que SÍ va a amar` | "Hombres de Salinas y Monterey: si todavía no sabes qué regalarle a tu esposa esta Navidad, mira esta reacción." |
-| 4–11 s | `ba-1-antes.jpg` → `ba-1-despues.jpg` + `ba-3-antes.jpg` → `ba-3-despues.jpg` | "Unas cejas Ombré Powder Brows en Yoly Brow Studio. Suaves, naturales y hechas para que se despierte lista todos los días sin perder tiempo con el lápiz." |
-| 11–19 s | Mockup limpio de Certificado de Regalo de Yoly Brow Studio + `yoly.jpg` | "Y tú no tienes que adivinar tallas, colores ni fechas: apartas uno de los quince vouchers de invierno, recibes el certificado de regalo listo, y ella elige el día de su cita." |
-| 19–26 s | `resultado-4.jpg` + flecha CTA | "Toca el botón abajo, aparta el regalo en menos de un minuto y ahorra ciento cincuenta y tres dólares antes de que se acaben los quince." |
+| 0–4 s | `reaccion.mp4` (subtítulo pequeño: *Resultado real en Yoly Brow Studio*) | "Un regalo de Navidad en Salinas con el que no fallas: mira cómo salen las clientas de Yoly Brow Studio." |
+| 4–11 s | `resultado-1.jpg` + `diseno.jpg` + `resultado-3.jpg` | "Cejas Ombré Powder Brows, suaves y naturales, diseñadas paso a paso con ella antes de empezar." |
+| 11–19 s | Mockup limpio de Certificado Digital de Regalo de Yoly Brow Studio + `yoly.jpg` | "No tienes que adivinar tallas, colores ni fechas: compras el certificado digital en dos minutos y ella elige el día de su cita." |
+| 19–26 s | `resultado-4.jpg` + flecha CTA | "Solo hay quince cupos de invierno con ciento cincuenta y tres dólares de ahorro. Toca el botón abajo y déjalo listo hoy." |
 
-## 6. Spec de Landing Page dedicada — "Regala Cejas a tu Esposa" (ES + EN)
-*(Para construir como página de voucher/regalo en Agenda Llena o en `yolybrowstudio.com/regalo/`)*
+## 6. Spec de Landing Page dedicada (`https://yolybrowstudio.com/regalo-esposa`)
+*(Una sola URL canónica; conectada al checkout de Tarjetas de Regalo de Agenda Llena)*
 
-- **Top bar:** `🎄 Especial de Navidad en Salinas · Solo 15 vouchers de regalo a $397 (precio regular $550)`
-- **Hero H1:** `Regálale sus cejas Ombré Powder esta Navidad — sin adivinar tallas ni fechas`
-- **Subtítulo:** `Tú apartas el voucher de invierno hoy ($397 en vez de $550), recibes su certificado digital listo para entregar y ella agenda con Yoly cuando quiera.`
-- **3 pasos simples ("Cómo funciona en 2 minutos"):**
-  1. **Aparta tu voucher (gratis hoy):** Deja tu nombre, celular y el nombre de tu esposa para reservar 1 de los 15 lugares.
-  2. **Asegura el regalo:** Confirma con el depósito de **$75** (abonado al total de $397) o regala el monto completo en tarjeta digital.
-  3. **Entrégale el certificado:** Te llega un certificado bonito de Yoly Brow Studio listo para imprimir o mandar por WhatsApp; ella escoge su fecha y Yoly diseña sus cejas a su gusto.
-- **Preguntas frecuentes que hacen los hombres:**
-  - *¿Y si no sé qué forma o color quiere?* → Yoly hace una consulta y mapeo personalizado con ella antes de empezar; no se realiza nada hasta que ella apruebe el diseño.
-  - *¿Cuánto tiempo tiene ella para usarlo?* → `[PLACEHOLDER: confirmar vigencia con Yoly, sugerido 60–90 días desde Navidad]`.
-  - *¿Y si ya tiene cejas hechas de antes?* → Incluimos consulta previa gratis con Yoly para confirmar si es candidata; si no pudiera hacerse Ombré Powder, el monto queda como crédito para cualquier servicio del estudio o se devuelve el depósito.
-- **Formulario (3 campos + opcional):** Tu nombre · Tu celular · Nombre de ella (para personalizar el certificado) · ¿Prefieres pagar el depósito de $75 o el regalo completo ($397)?
+- **Top bar:** `🎄 Especial de Navidad en Salinas · Solo 15 cupos de invierno a $397 (valor $550) · [contador real compartido]`
+- **Hero H1:** `Regala cejas Ombré Powder esta Navidad — sin adivinar tallas ni fechas`
+- **Subtítulo:** `Obtén tu certificado digital de regalo hoy ($397 en lugar de $550) y deja que ella elija el día de su cita con Yoly.`
+- **CTA Principal (Direct Checkout):** **"Comprar Certificado de Regalo ($397)"** → pago directo en Agenda Llena Gift Cards + envío inmediato del certificado digital.
+- **Opción secundaria (si prefiere reservar primero):** **"Apartar con $75 de depósito"** → aclara explícitamente: *"$75 hoy aseguran 1 de los 15 cupos de invierno; los $322 restantes los cubres tú antes o el día de su cita para que ella no pague nada."*
+- **Preguntas frecuentes (ES + EN equivalentes):**
+  - *¿Y si no sé qué forma o color quiere?* → Yoly hace una revisión y diseño personalizado con lápiz antes de empezar; no se realiza nada hasta que ella apruebe la forma.
+  - *¿Vence la tarjeta de regalo?* → **No.** En California, el valor pagado en una tarjeta de regalo nunca expira.
+  - *¿Y si ella ya tiene cejas previas o no fuera candidata?* → `[PLACEHOLDER: confirmar con Yoly — el valor pagado puede usarse en otro servicio del estudio o devolverse según la política confirmada por Yoly]`.
+- **Consentimiento SMS obligatorio bajo el formulario (10DLC — idéntico a `Voucher.tsx`):**
+  > *ES:* "Acepto recibir mensajes de texto de Yoly Brow Studio sobre mi certificado de regalo y citas, incluso automatizados. La frecuencia varía. Pueden aplicar tarifas de mensajes y datos. Responde STOP para cancelar o HELP para ayuda. No es condición de compra."
+  > *EN:* "I agree to receive text messages from Yoly Brow Studio about my gift certificate and appointments, including automated texts. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. Not a condition of purchase."
 
-## 7. Mensajes de seguimiento por SMS (Esposos)
-- **SMS inmediato (al apartar voucher):**
+## 7. Mensajes de seguimiento por SMS (Comprador de Regalo — concisos, con pregunta)
+*(Solo se envían si el comprador marcó el consentimiento SMS en la página)*
+- **SMS inmediato (si dejó sus datos sin completar pago):**
   ```text
-  ¡Hola [Nombre]! Qué buen detalle para [Nombre de ella] 🎄 Soy el asistente de Yoly Brow Studio en Salinas. Tu voucher de regalo de invierno ($397 en lugar de $550) ya está apartado. ¿Prefieres asegurarlo hoy con el depósito de $75 o regalarle la sesión completa?
+  ¡Hola [Nombre]! Soy la asistente de Yoly Brow Studio en Salinas 🎄 Para asegurar 1 de los 15 cupos de invierno ($397) y mandarte el certificado digital para [Nombre de ella], ¿prefieres el link de regalo completo ($397) o apartar con $75 de depósito?
   ```
-- **SMS de seguimiento (24 h si no respondió):**
+- **SMS de seguimiento (24 h si no respondió — termina en pregunta):**
   ```text
-  Hola [Nombre], te paso a confirmar si todavía quieres asegurar el certificado de regalo de Navidad para [Nombre de ella] antes de que se acaben los 15 vouchers de diciembre. Te toma 1 minuto dejarlo listo 👍
+  Hola [Nombre], soy la asistente de Yoly Brow Studio. ¿Todavía quieres dejar listo el certificado de regalo para [Nombre de ella] antes de que se llenen los 15 cupos de diciembre?
   ```
 
 ---
@@ -244,15 +248,15 @@
 
 | Ad Set | Audiencia | Ubicación | Presupuesto inicial | Destino |
 |---|---|---|---|---|
-| `Yoly_Winter15_Mujeres_ES` | Mujeres 24–48 · Español · Advantage+ OFF | Salinas + Monterey, CA (20 mi) | $15–$20/día | `yolybrowstudio.com/voucher` (Winter 15) |
-| `Yoly_Winter15_HombresRegalo_ES_EN` | Hombres 25–54 · Español + English · Advantage+ OFF | Salinas + Monterey, CA (20 mi) | $10–$15/día (hasta Dic 23) | Página dedicada "Regala Cejas a tu Esposa" |
+| `Yoly_Winter15_Mujeres_ES` | Mujeres 24–48 · Español · Advantage+ OFF | Salinas + Monterey, CA (20 mi) | $15–$20/día | `https://yolybrowstudio.com/voucher` |
+| `Yoly_Winter15_Regalo_Hombres_ES_EN` | Hombres 25–54 · Español + English · Advantage+ OFF | Salinas + Monterey, CA (20 mi) | $10–$15/día (hasta Dic 23) | `https://yolybrowstudio.com/regalo-esposa` |
 
 ### Plan de prueba (Hopkins · Step 9)
 1. **Primera ronda (3 variantes activas):**
-   - `mujeres_winter_reaccion_v1` (video `reaccion.mp4` + antes/después)
-   - `mujeres_winter_natural_v1` (video/estático rompiendo miedo a cejas oscuras)
-   - `hombres_regalo_esposa_v1` (ángulo "no fallas · ella elige fecha")
-2. **Métrica ganadora:** No juzgar solo por CPL — medir **Costo por Depósito de $75 pagado** (o tarjeta de regalo vendida) y **Tasa de cita confirmada**.
+   - `winter15_reaccion_v1` (video `reaccion.mp4` + `resultado-*.jpg`)
+   - `winter15_natural_v1` (video/estático rompiendo miedo a cejas oscuras)
+   - `winter15_regalo_v1` (certificado digital · ella elige fecha)
+2. **Métrica ganadora:** **Costo por Depósito de $75 pagado** o **Tarjeta de Regalo de $397 vendida** (no solo CPL).
 3. **Regla de corte / escala:**
-   - **Mujeres:** Evaluar después de $60–$75 gastados por variante. Mantener/escalar si CPL ≤ $8 (baseline nov: $5.59) y CTR ≥ 2%; pausar si CPL > $15 sin citas.
-   - **Hombres:** Evaluar después de $45–$60 gastados (3–4 días). Como es compra de regalo directa, tolera CPL más alto ($12–$18) siempre que cierre depósitos de $75 o tarjetas completas de $397 (ROAS objetivo ≥ 4×). Apagar automáticamente el 24 de diciembre.
+   - **Público femenino:** Evaluar tras $60–$75 gastados por variante. Mantener/escalar si CPL ≤ $8 (baseline nov: $5.59) y convierte a depósitos de $75; pausar si CPL > $15 sin citas.
+   - **Regalo (Hombres):** Evaluar tras $45–$60 gastados (3–4 días). Meta de ROAS ≥ 4× en tarjetas vendidas ($397) o depósitos ($75). Pausar automáticamente el 23 de diciembre a medianoche (o cuando el pool compartido de 15 llegue a 0).

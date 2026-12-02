@@ -2,146 +2,169 @@
 
 **Cliente:** Yoly Brow Studio · Salinas / Monterey, CA  
 **Workspace ID:** `8ec38ff6-9e02-4ebf-a2b2-96f4ca9ae0cb` · **Cuenta Meta:** `act_1408037880750119`  
-**Formato:** Sorteo Opción A (1 ganadora de Ombré Powder Brows gratis · valor regular **$550**) + **Voucher de consolación de $100 OFF** para todas las participantes (válido 7 días)  
-**Ventana sugerida:** 7 días en diciembre (ej. Mié 3 – Mar 9 dic, 11:59 pm PT · Live ganadora Mié 10 dic)  
+**Formato:** Sorteo Opción A (1 ganadora de Ombré Powder Brows gratis · valor **$550**)  
+**Oferta de consolación (ver nota de alineación):**
+- **Opción recomendada (alineada con Invierno):** mientras haya cupos disponibles dentro de los **15 Vouchers de Invierno**, ofrecer a las participantes el **Voucher de Invierno a $397 ($153 menos que el valor de $550)** para que nunca reciban por DM un precio peor que el anuncio público de invierno.
+- **Respaldo si se llenan los 15 vouchers:** **$100 OFF sobre el valor de $550 ($450 final, no acumulable)**, válido **7 días contados a partir del anuncio de la ganadora en vivo** (para que nadie espere al Live y se le venza el voucher).
+
+**Ventana sugerida (calendario real 2026):** **Jueves 3 al miércoles 9 de diciembre de 2026 (11:59 pm PT)** · Live ganadora: **Jueves 10 de diciembre de 2026**  
 **Presupuesto Meta:** $5–$10/día × 7 días ($35–$70 total)
 
-> **Supuestos / Pendientes antes de publicar:**
-> - Confirmar el `@handle` exacto de Instagram de Yoly (`[PLACEHOLDER: @yolybrowstudio]`).
-> - Confirmar fechas exactas de inicio/cierre y fecha/hora del Live para anunciar a la ganadora.
-> - Nota de precio consolación: el voucher de consolación da **$100 OFF** sobre el precio regular de $550 ($450), o si Yoly prefiere igualar la promo de invierno ($397, ahorro de $153), ajustar la línea del DM antes de enviarlo — el texto abajo mantiene **$100 OFF** exacto como se aprobó.
+> **Bloqueadores antes de publicar:**
+> - [ ] Confirmar el `@handle` exacto de Instagram de Yoly (`[PLACEHOLDER: @yolybrowstudio]`).
+> - [ ] Confirmar si el premio incluye solo la primera sesión de Ombré Powder Brows o también el retoque de 6–8 semanas (`[PLACEHOLDER: confirmar si incluye retoque]`).
+> - [ ] Publicar página breve de bases oficiales (`[PLACEHOLDER: URL de bases oficiales]`) con entrada sin compra, requisitos de candidatura PMU, fecha límite de canje y exención de responsabilidad de Instagram.
+> - [ ] Verificar si Yoly ha cobrado **$550** en los últimos 90 días (CA Bus. & Prof. Code §17501); si no, usar siempre **"valor $550"** en lugar de "precio regular $550".
 
 ---
 
 ## 1. Lectura del mercado (Ad Copy Playbook)
 
-- **Deseo principal:** Verse arreglada y con cejas definidas en las fotos y reuniones de diciembre sin pasar 15–20 minutos con lápiz cada mañana `[Whitman: social approval + romance / comfort]`.
-- **Nivel de conciencia:** Nivel 3–4 (sabe que quiere cejas hechas o ya vio Ombré Powder, pero el precio regular de $550 la detiene; un sorteo local real baja la fricción a cero) `[Schwartz: awareness 3–4]`.
-- **Etapa de sofisticación:** Etapa 2–3 en Salinas/Monterey — descuentos hay muchos, pero un sorteo transparente con antes/después reales de clientas locales + premio de $550 + regalito garantizado a todas rompe la inercia `[Schwartz: sophistication 2–3 · Hopkins: free sample]`.
-- **Guardrails Meta (Step 10):** 18+, cero ataques a la apariencia ("¿odias tus cejas?"), cero números inventados, incluir descargo de responsabilidad de Instagram/Meta.
+- **Deseo principal:** Empezar el año nuevo (y las reuniones de temporada) con cejas suaves, definidas y parejas sin batallar con el lápiz cada mañana `[Whitman: social approval + comfort]`.
+- **Nivel de conciencia:** Nivel 3–4 (quiere cejas hechas o ya vio Ombré Powder, pero el valor de $550 la detiene; un sorteo local real elimina la fricción) `[Schwartz: awareness 3–4]`.
+- **Etapa de sofisticación:** Etapa 2–3 en Salinas/Monterey — un sorteo transparente con resultados reales de clientas locales + premio de $550 + voucher de agradecimiento por DM rompe la inercia `[Schwartz: sophistication 2–3 · Hopkins: free sample]`.
+- **Guardrails Meta & Instagram:**
+  - **En anuncios pagados:** cero "etiqueta a 2 amigas / dale like" (Meta penaliza engagement bait en ads pagados) y cero fotos antes/después en el creativo pagado. Usar **Click-to-DM ("Envía SORTEO")** o promoción sin engagement bait, con 18+ y descargo de Meta.
+  - **En el post orgánico de IG:** una sola mecánica clara idéntica en ES y EN, más bases oficiales completas y exención de Instagram.
+  - **Tiempos reales de sanación PMU:** Ombré Powder tarda 7–14 días en sanar; el copy promete empezar el Año Nuevo / enero lista (no "lista para fotos mañana").
 
 ---
 
 ## 2. Ángulos (elige 1 para liderar)
 
-1. **Liderar con este — "Cejas nuevas antes de Navidad (valor $550) + regalo para todas":** Une urgencia real de calendario (diciembre/fiestas) con premio de alto valor anclado ($550) y ganancia segura (el voucher de $100 OFF por DM para que nadie sienta que "nunca gano nada") `[Hormozi: real seasonal urgency + risk reversal]`.
-2. **Prueba local + reacción real:** Usar el clip `media/reaccion.mp4` o las fotos `ba-1` a `ba-4` con el ángulo "Así reaccionan en Salinas cuando ven sus cejas nuevas — y este mes una de ustedes se las lleva gratis" `[Whitman: social proof]`.
-3. **Etiqueta a tu cómplice:** Enfatizar compartir con 2 amigas de Salinas/Monterey para multiplicar alcance orgánico local dentro del radio de 20 millas `[Hopkins: local callout]`.
+1. **Liderar con este — "Cejas nuevas para empezar el año (valor $550) + agradecimiento por DM":** Urgencia real de cierre (miércoles 9 dic) + premio anclado ($550) + voucher garantizado por DM `[Hormozi: real deadline + risk reversal]`.
+2. **Reacción real al espejo (`media/reaccion.mp4`):** Abrir con la reacción genuina de una clienta de Yoly viéndose al espejo (sin prometer "este mismo resultado" idéntico) `[Whitman: social proof]`.
 
 ---
 
 ## 3. Hooks (8 variaciones etiquetadas)
 
-### Español
-1. `Salinas y Monterey: este diciembre regalo unas cejas Ombré Powder Brows (valor $550).` `[address directly + size it · awareness 3]`
-2. `¿Te imaginas despertar en Navidad con las cejas hechas sin tocar el lápiz? Una mujer en Salinas se las lleva gratis.` `[make it vivid · awareness 3]`
-3. `Sorteo de Invierno en Yoly Brow Studio: 1 sesión completa de Ombré Powder ($550) gratis — y todas las que entren reciben regalo.` `[offer + risk reversal · awareness 2–3]`
-4. `Toma 10 segundos participar y puedes ganar tus cejas Ombré Powder Brows aquí en Salinas (valor $550).` `[ease + specificity · awareness 3]`
-5. `Mira estos antes y después reales de Salinas. Este mes, una de ustedes se lleva este mismo resultado completamente gratis.` `[proof + before/after · awareness 3]`
-6. `No necesitas suerte para salir ganando: 1 ganadora se lleva cejas gratis ($550) y todas las participantes reciben $100 OFF.` `[remove the limit · awareness 3–4]`
+### Español (orgánico y anuncio pagado — sin engagement bait ni personal attributes)
+1. `Salinas y Monterey: este diciembre se sortea una sesión completa de Ombré Powder Brows (valor $550).` `[address directly + size it · awareness 3]`
+2. `Empieza enero con cejas suaves y naturales, diseñadas a tu rostro — una participante en Salinas se las lleva gratis.` `[make it vivid · awareness 3]`
+3. `Sorteo de Invierno en Yoly Brow Studio: 1 sesión completa de Ombré Powder ($550 de valor) gratis, más un voucher de agradecimiento por DM.` `[offer + risk reversal · awareness 2–3]`
+4. `Participar toma 10 segundos y puedes ganar tus Ombré Powder Brows aquí en Salinas (valor $550).` `[ease + specificity · awareness 3]`
+5. `Mira esta reacción real en Salinas al ver sus cejas nuevas. Este mes una participante se lleva su sesión completamente gratis.` `[proof + curiosity · awareness 3]`
+6. `Cierra el miércoles 9 de diciembre: 1 ganadora de Ombré Powder Brows ($550 de valor) en Salinas.` `[real deadline + specificity · awareness 2–3]`
 
 ### English
-7. `Salinas & Monterey: I'm giving away a full Ombré Powder Brows session ($550 value) this December.` `[address directly + size it · awareness 3]`
-8. `Wake up ready for every holiday photo — enter in 10 seconds to win $550 Ombré Powder Brows in Salinas (everyone who enters gets a gift).` `[make it vivid + risk reversal · awareness 3]`
+7. `Salinas & Monterey: we're giving away a full Ombré Powder Brows session ($550 value) this December.` `[address directly + size it · awareness 3]`
+8. `Start the New Year with soft, custom-mapped brows — enter our Salinas giveaway to win a $550 Ombré Powder session.` `[make it vivid + offer · awareness 3]`
 
 ---
 
-## 4. Kit listo para publicar en Instagram
+## 4. Kit orgánico para Instagram (reglas 100% consistentes ES y EN)
 
 ### A. Caption del Post del Sorteo (Español — Principal)
 ```text
 ✨ SORTEO DE INVIERNO EN SALINAS ✨
-Gana tus cejas nuevas: 1 sesión de Ombré Powder Brows con Yoly (valor regular $550).
+Gana 1 sesión de Ombré Powder Brows con Yoly Brow Studio (valor $550), con diseño personalizado para tu rostro.
 
-Para participar (toma 10 segundos):
+Cómo participar (toma 10 segundos):
 1. Sigue a [PLACEHOLDER: @yolybrowstudio]
-2. Dale me gusta a este post
-3. Etiqueta a 2 amigas en los comentarios (cada comentario con amigas distintas cuenta como entrada extra)
-4. Bono: compártelo en tus historias y etiquétame
+2. Comenta etiquetando a 2 amigas de Salinas o Monterey (cada comentario con amigas distintas cuenta como entrada extra)
 
-Cierra el [PLACEHOLDER: día y fecha] a las 11:59 pm. Anuncio a la ganadora en vivo el [PLACEHOLDER: día siguiente].
-Todas las que participen reciben un regalito por mensaje directo 💌
+Cierra el miércoles 9 de diciembre a las 11:59 pm PT. La ganadora se elige al azar en vivo el jueves 10 de diciembre.
+Todas las participantes reciben un voucher de agradecimiento por mensaje directo 💌
 
-Válido para mayores de 18 años en Salinas, Monterey y alrededores (20 millas). Este sorteo no está patrocinado, avalado ni administrado por Instagram ni Meta.
+Bases breves: Sin obligación de compra. Solo mayores de 18 años residentes a 20 millas de Salinas/Monterey. Premio no transferible, sujeto a ser candidata para PMU ([PLACEHOLDER: primera sesión, retoque no incluido / confirmar]), canjeable antes del [PLACEHOLDER: 31 de enero de 2027]. Bases completas en [PLACEHOLDER: URL]. Este sorteo no está patrocinado, avalado ni administrado por Instagram ni Meta; al participar eximes a Instagram de toda responsabilidad.
 ```
 
-### B. Caption bilingüe / English (opcional para Story o anuncio EN)
+### B. Caption en English (reglas idénticas)
 ```text
 ✨ WINTER BROW GIVEAWAY — SALINAS / MONTEREY ✨
-Win a full Ombré Powder Brows session with Yoly ($550 value) — soft, natural brows mapped to your face.
+Win 1 Ombré Powder Brows session at Yoly Brow Studio ($550 value), custom-mapped to your face.
 
 How to enter (takes 10 seconds):
 1. Follow [PLACEHOLDER: @yolybrowstudio]
-2. Like this post
-3. Tag 2 local friends in the comments (each comment counts as an extra entry)
-4. Bonus: share to your story & tag us
+2. Comment and tag 2 local friends in Salinas or Monterey (each comment tagging 2 different friends counts as an extra entry)
 
-Closes [PLACEHOLDER: date] at 11:59 PM PT. Winner announced live on [PLACEHOLDER: date].
-Everyone who enters gets a $100 OFF thank-you voucher by DM 💌
+Closes Wednesday, Dec 9 at 11:59 PM PT. One winner is chosen at random live on Thursday, Dec 10.
+Everyone who enters receives a thank-you voucher by DM 💌
 
-18+ local to Salinas / Monterey area (20 mi). Not sponsored or affiliated with Instagram/Meta.
+Short rules: No purchase necessary. 18+ living within 20 miles of Salinas/Monterey, CA. Non-transferable, must be a candidate for PMU ([PLACEHOLDER: first session, touch-up not included / confirm]), redeem by [PLACEHOLDER: Jan 31, 2027]. Full rules at [PLACEHOLDER: URL]. This giveaway is not sponsored, endorsed, or administered by Instagram or Meta, and entrants release Instagram from all responsibility.
 ```
 
 ### C. Guión de 20 segundos para Reel / Historia de Yoly (ES)
-> "Hola, soy Yoly de Yoly Brow Studio aquí en Salinas. Este diciembre quiero regalar unas cejas Ombré Powder Brows completas, valoradas en 550 dólares, con diseño hecho para tu rostro para que llegues lista a las fiestas sin maquillarte cada mañana. Participar toma 10 segundos: ve al post fijado en mi perfil, sígueme y etiqueta a dos amigas. El [PLACEHOLDER: día] anuncio a la ganadora en vivo… y a todas las que participen les voy a mandar un regalito por mensaje. ¡Mucha suerte!"
+> "Hola, soy Yoly de Yoly Brow Studio aquí en Salinas. Este diciembre quiero regalar una sesión de Ombré Powder Brows, valorada en 550 dólares, para que empieces el año nuevo con cejas suaves y naturales hechas a tu rostro. Participar toma 10 segundos: entra al post fijado en mi perfil, sígueme y etiqueta a dos amigas en los comentarios. El jueves 10 de diciembre saco a la ganadora al azar en vivo, y a todas las que entren les mando un voucher de agradecimiento por mensaje. ¡Mucha suerte!"
 
-### D. Textos de Historias (Lanzamiento + Mitad de semana + Último día)
-- **Día 1 (Lanzamiento):** `SORTEO ACTIVO ❄️ Gana tus Ombré Powder Brows (valor $550) en Salinas. Toca el post para participar en 10 segundos — todas reciben regalo por DM 💌`
-- **Día 4 (Recordatorio):** `Quedan 3 días ⏳ Si todavía no entras al sorteo de cejas nuevas ($550) en Salinas, etiqueta a 2 amigas en el post fijado. ¡Cada comentario cuenta!`
-- **Día 7 (Último día):** `ÚLTIMO DÍA 🎄 Hoy a las 11:59 pm cierra el sorteo de Ombré Powder Brows ($550). Mañana anuncio a la ganadora en vivo — toca aquí para entrar antes de que cierre 👇`
+### D. Textos de Historias
+- **Jueves 3 dic (Lanzamiento):** `SORTEO ACTIVO ❄️ Gana tus Ombré Powder Brows (valor $550) en Salinas. Entra en el post fijado en 10 segundos — cierra el miércoles 9 dic.`
+- **Domingo 6 dic (Recordatorio):** `Quedan 3 días ⏳ Si todavía no entras al sorteo de cejas Ombré Powder ($550 de valor) en Salinas, comenta en el post fijado. ¡Suerte!`
+- **Miércoles 9 dic (Último día):** `ÚLTIMO DÍA 🎄 Hoy miércoles a las 11:59 pm cierra el sorteo de Ombré Powder Brows ($550 de valor). Mañana jueves anuncio a la ganadora en vivo 👇`
 
 ---
 
-## 5. Mensajes de seguimiento (DM de consolación + Ganadora)
+## 5. Mensajes de seguimiento (Ganadora + DM de consolación)
 
-### DM de consolación ($100 OFF — enviar a cada participante)
-*(Tono humano, corto, termina con 1 pregunta clara `[Hopkins: follow-ups are ads]`)*
+*(Nota: si responde el equipo/asistente de Yoly, firmar como "— Equipo de Yoly Brow Studio"; si responde Yoly directamente, firmar "— Yoly".)*
+
+### A. DM a la Ganadora (Jueves 10 dic)
 ```text
-¡Hola [Nombre]! Gracias por participar en el sorteo 💕 El [PLACEHOLDER: día] anunciamos a la ganadora en vivo.
+¡Felicidades [Nombre]! 🎉 Saliste ganadora del Sorteo de Invierno de Yoly Brow Studio (1 sesión de Ombré Powder Brows, valor $550).
 
-Por haber participado te regalo un voucher de $100 de descuento para tus Ombré Powder Brows aquí en Salinas (válido por 7 días, y si ganas el sorteo obviamente no pagas nada).
+Tienes 48 horas para confirmar y apartar tu fecha (canjeable hasta el [PLACEHOLDER: 31 de enero de 2027]). ¿Qué días de la semana te quedan mejor para revisarlo juntas?
+— Yoly
+```
+
+### B. DM de consolación — Español (enviar después del Live del Jueves 10 dic)
+**Versión A (recomendada si quedan cupos de los 15 Vouchers de Invierno — alinea el precio a $397):**
+```text
+¡Hola [Nombre]! Gracias por participar en el sorteo de Yoly Brow Studio 💕 Ya anunciamos a la ganadora en el live.
+
+Por haber participado te reservo 1 de los Vouchers de Invierno a $397 (valor regular $550 — ahorras $153). Tienes 7 días desde hoy para agendar tu cita con $75 de depósito (abonados a los $397).
 
 ¿Ya te habías hecho cejas antes o sería tu primera vez?
-— Yoly
+— [Yoly / Equipo de Yoly Brow Studio]
 ```
 
-### DM en inglés (si comentó en inglés)
+**Versión B (solo si ya se agotaron los 15 Vouchers de Invierno — $100 OFF explícito):**
 ```text
-Hi [Name]! Thanks for entering the giveaway 💕 We're announcing the winner live on [PLACEHOLDER: date].
+¡Hola [Nombre]! Gracias por participar en el sorteo de Yoly Brow Studio 💕 Ya anunciamos a la ganadora en el live.
 
-Just for entering, I'm gifting you a $100 OFF voucher toward Ombré Powder Brows here in Salinas (valid 7 days — and if you win, it's completely free of course).
+Por haber participado te regalo un voucher de $100 OFF sobre el valor de $550 (te queda en $450, no acumulable con otras promos). Es válido por 7 días desde hoy para agendar tu cita con $75 de depósito.
+
+¿Ya te habías hecho cejas antes o sería tu primera vez?
+— [Yoly / Equipo de Yoly Brow Studio]
+```
+
+### C. DM de consolación — English
+```text
+Hi [Name]! Thanks for entering the Yoly Brow Studio giveaway 💕 We just announced the winner on the live.
+
+As a thank-you for entering, I'm setting aside a Winter Voucher for you at $397 ($550 value — save $153) [OR: $100 OFF the $550 value ($450 total, cannot be combined)]. You have 7 days from today to book your appointment with a $75 deposit applied toward the total.
 
 Have you ever had your brows done before, or would this be your first time?
-— Yoly
+— [Yoly / Yoly Brow Studio Team]
 ```
 
 ---
 
-## 6. Copy y configuración del anuncio en Meta (Boost / Promoción del Sorteo)
+## 6. Anuncio Pagado en Meta (sin engagement bait ni antes/después)
 
-### Primary Text (ES — Corto)
-> ❄️ SORTEO EN SALINAS / MONTEREY ❄️
-> Gana una sesión completa de Ombré Powder Brows con Yoly Brow Studio (valor $550).
->
-> Cejas efecto polvo, suaves y naturales, diseñadas a la medida de tu rostro.
->
-> Entrar toma 10 segundos:
-> 1️⃣ Sigue a [PLACEHOLDER: @yolybrowstudio]
-> 2️⃣ Etiqueta a 2 amigas en los comentarios
-> 3️⃣ Todas las participantes reciben un voucher de regalo por DM 💌
->
-> Cierra el [PLACEHOLDER: fecha]. Toca abajo para entrar 👇
+- **Objetivo recomendado:** **Engagement → Messaging (Click-to-Instagram DM)** con palabra clave `"SORTEO"` (captura leads directo en el inbox de Agenda Llena sin violar políticas de engagement bait ni dividir comentarios en un dark post; el auto-reply les manda el link al post del sorteo y guarda el contacto).
+- **Creativo pagado:** Clip real `media/reaccion.mp4` + foto `media/resultado-1.jpg` / `media/yoly.jpg` (NO usar `ba-1..4` antes/después en el anuncio pagado).
 
-### Headline & CTA
-- **Headline (ES):** `Sorteo: Gana Cejas Ombré ($550) en Salinas`
+### Primary Text del Anuncio Pagado (ES)
+> ❄️ SORTEO DE INVIERNO EN SALINAS / MONTEREY ❄️
+>
+> Yoly Brow Studio sortea **1 sesión completa de Ombré Powder Brows (valor $550)** — cejas efecto polvo, suaves y naturales, diseñadas a tu rostro para empezar el Año Nuevo lista.
+>
+> El sorteo cierra el **miércoles 9 de diciembre** a las 11:59 pm PT y la ganadora se anuncia en vivo el **jueves 10 de diciembre**.
+>
+> Toca **"Enviar mensaje"** y escríbenos **SORTEO** para recibir las instrucciones de participación en segundos 💌
+>
+> Sin obligación de compra. Mayores de 18 años en Salinas/Monterey (20 mi). No patrocinado ni administrado por Instagram/Meta.
+
+### Headline, Description & CTA (Anuncio Pagado)
+- **Headline (ES):** `Sorteo Salinas: Gana Cejas Ombré ($550)`
 - **Headline (EN):** `Salinas Giveaway: Win $550 Ombré Brows`
-- **Description:** `Entra en 10 seg · Todas reciben $100 OFF por DM`
-- **CTA Button:** `LEARN_MORE` (o `VISIT_INSTAGRAM_PROFILE` / `SEND_MESSAGE` según objetivo)
+- **Description:** `Cierra mié 9 dic · Envía SORTEO para entrar`
+- **CTA Button:** `SEND_MESSAGE` (Click-to-IG DM)
 
 ### Segmentación y plan de prueba
-- **Objetivo:** Engagement (Interacción en el post del sorteo) o Profile Visits en IG.
 - **Ubicación:** Salinas, CA + Monterey, CA (radio 20 millas).
-- **Audiencia:** Mujeres, **22–48 años**, **Advantage+ Audience DESACTIVADO** (límite estricto para no desperdiciar presupuesto fuera de rango).
-- **Idioma:** Español (ad set principal) + opcional ad set bilingüe/EN si Yoly atiende clientas en inglés.
+- **Audiencia:** Mujeres, **24–48 años** (alineado con campaña de Invierno), **Advantage+ Audience DESACTIVADO**.
+- **Idioma:** Español (ad set principal) + opcional EN.
 - **Ubicaciones:** Instagram Feed + Reels + Stories (sin Audience Network).
-- **Métrica de éxito:** Costo por comentario/participante < $1.50 y al menos 15–25 conversaciones DM con voucher de $100 OFF que conviertan en citas con depósito de $75.
+- **Métrica de éxito:** Costo por conversación `"SORTEO"` < $3 y citas agendadas con depósito de $75 desde el DM de consolación tras el Live del jueves 10 dic.
