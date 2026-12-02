@@ -48,6 +48,14 @@ LOC_ES, LOC_EN = "Salinas y Monterey, CA", "Salinas & Monterey, CA"
 RETOQUE = "$195"
 
 
+SORTEO_WORDS = {
+    "es": {"consentNeeded": WORDS["es"]["consentNeeded"],
+           "voucherConsent": "Acepto recibir mensajes de texto de {studio} sobre el sorteo y sus promociones, incluso automatizados. La frecuencia varía. Pueden aplicar tarifas de mensajes y datos. Responde STOP para cancelar o HELP para ayuda. No es condición de compra."},
+    "en": {"consentNeeded": WORDS["en"]["consentNeeded"],
+           "voucherConsent": "I agree to receive text messages from {studio} about the giveaway and its promotions, including automated texts. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. Not a condition of purchase."},
+}
+
+
 def base(tags, media=RESULTS):
     return {"design": DESIGN, "pixelId": PIXEL, "words": WORDS, "options": {"phone": True, "deposit": False, "inperson": False},
             "timesFirst": True, "media": {"results": media, "artistPhoto": M + "hero.jpg"}, "tags": tags}
@@ -67,7 +75,7 @@ invierno = base(["voucher", "invierno"]) | {
                    "Quieres un acabado suave, nada marcado", "Quieres despertar ya arreglada"],
         "steps": [{"title": "Apartas tu cupo", "text": "Dejas tu nombre y tu celular. No pagas nada hoy."},
                   {"title": "Llamada gratis de 15 min", "text": "Yoly te llama, ve tu caso y resuelve tus dudas."},
-                  {"title": "Diseño frente al espejo", "text": "Dibujan juntas la forma de tus cejas antes de empezar."},
+                  {"title": "Diseño frente al espejo", "text": "Yoly y tú dibujan juntas la forma de tus cejas antes de empezar."},
                   {"title": "Despiertas lista", "text": f"Cejas listas desde que te levantas. Retoque a las 6 semanas ({RETOQUE} aparte)."}],
         "aboutTitle": "Hola, soy Yoly", "aboutText": ABOUT_ES,
         "includesTitle": "Qué incluyen tus $397",
@@ -92,7 +100,7 @@ invierno = base(["voucher", "invierno"]) | {
                    "You want a soft finish, nothing harsh", "You want to wake up ready"],
         "steps": [{"title": "Save your spot", "text": "Leave your name and cell. You pay nothing today."},
                   {"title": "Free 15-min call", "text": "Yoly calls you, looks at your case and answers your questions."},
-                  {"title": "Design in the mirror", "text": "You draw your brow shape together before starting."},
+                  {"title": "Design in the mirror", "text": "You and Yoly draw your brow shape together before starting."},
                   {"title": "Wake up ready", "text": f"Brows done from the moment you wake up. 6-week touch-up ({RETOQUE} separately)."}],
         "aboutTitle": "Hi, I'm Yoly", "aboutText": ABOUT_EN,
         "includesTitle": "What your $397 includes",
@@ -147,7 +155,7 @@ regalo = base(["voucher", "regalo-navidad"]) | {
         "headline": "El regalo de Navidad que sí va a usar todos los días",
         "sub": "Si tu esposa tarda una eternidad dibujándose las cejas antes de salir, regálale Cejas Ombré Powder con Yoly. Se levanta lista, sin maquillaje. Precio de invierno: $397 (valor $550).",
         "priceNote": "Valor $550. Certificado digital o listo para imprimir",
-        "scarcity": "Pocos certificados antes de Navidad",
+        "scarcity": "Solo 25 certificados, hasta el 24 de diciembre",
         "proof": ["Certificado digital o impreso", "Ella elige su forma con Yoly", "Te atendemos en español"],
         "resultsTitle": "Lo que ella va a recibir", "resultsText": "Trabajo real de Yoly, sin filtros.",
         "forYouTitle": "Es el regalo perfecto si…",
@@ -170,7 +178,7 @@ regalo = base(["voucher", "regalo-navidad"]) | {
         "headline": "The Christmas gift she'll actually use every day",
         "sub": "If your wife takes forever drawing on her brows before going out, give her Ombré Powder Brows with Yoly. She wakes up ready, no makeup. Winter price: $397 ($550 value).",
         "priceNote": "$550 value. Digital or printable certificate",
-        "scarcity": "Few certificates left before Christmas",
+        "scarcity": "Only 25 certificates, until December 24",
         "proof": ["Digital or printed certificate", "She picks her shape with Yoly", "Spanish and English spoken"],
         "resultsTitle": "What she'll get", "resultsText": "Yoly's real work, no filters.",
         "forYouTitle": "It's the perfect gift if…",
@@ -200,16 +208,16 @@ regalo = base(["voucher", "regalo-navidad"]) | {
                 "text": {"es": "¡Hola {nombre}! Soy Sofía, la asistente de {artista}. Tu certificado de regalo de Cejas Ombré Powder ($397) quedó apartado.\n\n¿Cómo se llama ella, y lo prefieres digital o impreso?",
                          "en": "Hi {nombre}! I'm Sofía, {artista}'s assistant. Your Ombré Powder Brows gift certificate ($397) is saved.\n\nWhat's her name, and would you like it digital or printed?"}},
     "voucherWords": {
-        "es": {"cta": "Apartar su certificado", "send": "Apartar el certificado", "sticky": "Apartar certificado", "few": "Pocos certificados antes de Navidad",
-               "left": "Pocos certificados a {2} antes de Navidad", "title": "Certificado de regalo: Cejas Ombré Powder", "formTitle": "Aparta su certificado",
+        "es": {"cta": "Apartar su certificado", "send": "Apartar el certificado", "sticky": "Apartar certificado", "few": "Solo 25 certificados a este precio",
+               "left": "Quedan {0} de {1} certificados a {2}", "title": "Certificado de regalo: Cejas Ombré Powder", "formTitle": "Aparta su certificado",
                "formSub": "Deja tu nombre y tu celular y te llamamos para confirmarlo. No pagas nada en línea.", "fieldsTitle": "¿A nombre de quién apartamos el certificado?",
                "payLaterBig": "Apártalo hoy, sin pago en línea", "doneTitle": "¡Listo, {0}! Su certificado está apartado",
                "doneTexted": "Sofía, la asistente de {0}, te va a escribir por texto para confirmarlo.", "doneSaved": "Toma una captura de pantalla de esta página.",
                "validUntil": "Apartado hasta el {0}. Te llamamos antes para confirmarlo.", "nextTitle": "¿Quieres hablar con Yoly?",
                "optCall": "Agendar una llamada con {0}", "optCallText": "{0} minutos por teléfono para apartarlo y resolver tus dudas.",
                "soldTitle": "Ya se apartaron los certificados de invierno a {0}", "waitText": "Déjanos tus datos y te avisamos si se libera uno."},
-        "en": {"cta": "Save her certificate", "send": "Save the certificate", "sticky": "Save certificate", "few": "Few certificates left before Christmas",
-               "left": "Few certificates left at {2} before Christmas", "title": "Gift certificate: Ombré Powder Brows", "formTitle": "Save her certificate",
+        "en": {"cta": "Save her certificate", "send": "Save the certificate", "sticky": "Save certificate", "few": "Only 25 certificates at this price",
+               "left": "{0} of {1} certificates left at {2}", "title": "Gift certificate: Ombré Powder Brows", "formTitle": "Save her certificate",
                "formSub": "Leave your name and cell and we'll call you to confirm it. Nothing to pay online.", "fieldsTitle": "Whose name should we save the certificate under?",
                "payLaterBig": "Save it today, no online payment", "doneTitle": "Done, {0}! Her certificate is saved",
                "doneTexted": "Sofía, {0}'s assistant, will text you to confirm it.", "doneSaved": "Take a screenshot of this page.",
@@ -219,15 +227,16 @@ regalo = base(["voucher", "regalo-navidad"]) | {
     "followups": [
         {"channel": "sms", "delayMinutes": 0, "body": "Hola {nombre}, soy {asistente}, la asistente de {artista}. Vi que apartaste el certificado de regalo de cejas Ombré. ¿Cómo se llama ella?",
          "bodyEn": "Hi {nombre}, this is {asistente}, {artista}'s assistant. I saw you saved the Ombré brows gift certificate. What's her name?"},
-        {"channel": "sms", "delayMinutes": 1440, "body": "Hola {nombre}, para tener el certificado listo antes de Navidad, ¿lo prefieres digital o impreso?",
-         "bodyEn": "Hi {nombre}, to have the certificate ready before Christmas, would you like it digital or printed?"},
+        {"channel": "sms", "delayMinutes": 1440, "body": "Hola {nombre}, para tener el certificado listo a tiempo, ¿lo prefieres digital o impreso?",
+         "bodyEn": "Hi {nombre}, to have the certificate ready in time, would you like it digital or printed?"},
         {"channel": "sms", "delayMinutes": 2880, "body": "{nombre}, ¿a qué hora te queda mejor una llamada rápida con {artista} para confirmarlo? Son 5 minutos.",
          "bodyEn": "{nombre}, what time works for a quick call with {artista} to confirm it? It takes 5 minutes."},
-        {"channel": "sms", "delayMinutes": 5760, "body": "{nombre}, quedan pocos certificados de invierno antes de Navidad. ¿Sigues interesado en el de ella?",
-         "bodyEn": "{nombre}, there are only a few winter certificates left before Christmas. Still interested in hers?"}],
+        {"channel": "sms", "delayMinutes": 5760, "body": "{nombre}, solo apartamos certificados mientras quedan de los 25 de invierno. ¿Sigues interesado en el de ella?",
+         "bodyEn": "{nombre}, we only hold certificates while the 25 winter ones last. Still interested in hers?"}],
 }
 
 sorteo = base(["voucher", "sorteo-invierno"]) | {
+    "words": SORTEO_WORDS,
     "es": {
         "headline": "Gana tus Cejas Ombré Powder (valor $550)",
         "sub": "¿Te imaginas despertar sin dibujarte las cejas? Para celebrar el invierno en Salinas, Yoly regala una sesión de Cejas Ombré Powder. Participar es gratis y te toma 20 segundos.",
@@ -244,9 +253,9 @@ sorteo = base(["voucher", "sorteo-invierno"]) | {
         "includes": ["Primera sesión de Cejas Ombré Powder", "Diseño a tu medida frente al espejo", "Valor total: $550"],
         "faq": [{"q": "¿Tengo que comprar algo?", "a": "No. Participar es gratis."},
                 {"q": "¿Cuándo eligen a la ganadora?", "a": "El sorteo cierra el 1 de enero a las 11:59 p. m. (hora del Pacífico) y elegimos a la ganadora al azar el 2 de enero."},
-                {"q": "¿Cómo me entero si gané?", "a": "Te escribimos por texto a este mismo número. Tienes 48 horas para responder; si no, elegimos a otra ganadora."},
+                {"q": "¿Cómo me entero si gané?", "a": "Te escribimos por texto a este número (o por mensaje directo si participaste en Instagram). Tienes 48 horas para responder; si no, elegimos a otra ganadora."},
                 {"q": "¿El retoque está incluido?", "a": f"No. El premio es la primera sesión. El retoque a las 6 semanas cuesta {RETOQUE} aparte."},
-                {"q": "¿Quién puede participar?", "a": "Mayores de 18 años que vivan en el área de Salinas y Monterey. Un boleto por persona."}],
+                {"q": "¿Quién puede participar?", "a": "Mayores de 18 años que vivan en el área de Salinas y Monterey. Registrarte aquí te da 1 boleto; también puedes sumar boletos con las acciones del post fijado en Instagram @yolybrowstudio."}],
         "depositNote": "Sin compra necesaria", "location": LOC_ES},
     "en": {
         "headline": "Win Ombré Powder Brows ($550 value)",
@@ -264,17 +273,17 @@ sorteo = base(["voucher", "sorteo-invierno"]) | {
         "includes": ["First Ombré Powder Brows session", "Custom design in the mirror", "Total value: $550"],
         "faq": [{"q": "Do I have to buy anything?", "a": "No. Entering is free."},
                 {"q": "When do you pick the winner?", "a": "The giveaway closes January 1 at 11:59 p.m. Pacific and we pick the winner at random on January 2."},
-                {"q": "How will I know if I won?", "a": "We text you at this number. You have 48 hours to reply; otherwise we pick another winner."},
+                {"q": "How will I know if I won?", "a": "We text you at this number (or DM you if you entered on Instagram). You have 48 hours to reply; otherwise we pick another winner."},
                 {"q": "Is the touch-up included?", "a": f"No. The prize is the first session. The 6-week touch-up is {RETOQUE} separately."},
-                {"q": "Who can enter?", "a": "Anyone 18 or older living in the Salinas and Monterey area. One entry per person."}],
+                {"q": "Who can enter?", "a": "Anyone 18 or older living in the Salinas and Monterey area. Signing up here gives you 1 entry; you can add entries with the actions on the pinned Instagram post @yolybrowstudio."}],
         "depositNote": "No purchase necessary", "location": LOC_EN},
     "voucher": {"days": 30, "since": "2026-12-02", "total": 5000, "ticket": False, "colors": VCOLORS,
                 "photos": [M + "resultado-4.jpg", M + "result-3.jpg"],
                 "banner": {"es": "Sorteo de invierno · Valor $550", "en": "Winter giveaway · $550 value"},
                 "bullets": {"es": ["Primera sesión de Cejas Ombré Powder", "Diseño a tu medida", "Participar es gratis, sin compra", "Cierra el 1 de enero", "Ganadora al azar el 2 de enero"],
                             "en": ["First Ombré Powder Brows session", "Custom design", "Free to enter, no purchase", "Closes January 1", "Winner picked at random on January 2"]},
-                "fine": {"es": f"Sin compra necesaria. Mayores de 18 años que vivan en el área de Salinas y Monterey, CA. Un boleto por persona. Cierra el 1 de enero de 2027 a las 11:59 p. m. (hora del Pacífico). Ganadora elegida al azar el 2 de enero de 2027; le avisamos por texto y tiene 48 horas para responder. Premio: primera sesión de Cejas Ombré Powder en Yoly Brow Studio (valor $550), sujeto a consulta previa. El retoque de las 6 semanas ({RETOQUE}) no está incluido. No es transferible ni canjeable por dinero. Esta promoción no está patrocinada, avalada ni administrada por Meta, Facebook o Instagram.",
-                         "en": f"No purchase necessary. Open to people 18+ living in the Salinas and Monterey, CA area. One entry per person. Closes January 1, 2027 at 11:59 p.m. Pacific. Winner picked at random on January 2, 2027; we text the winner, who has 48 hours to reply. Prize: first Ombré Powder Brows session at Yoly Brow Studio ($550 value), subject to a consultation. The 6-week touch-up ({RETOQUE}) is not included. Not transferable or redeemable for cash. This promotion is not sponsored, endorsed or administered by Meta, Facebook or Instagram."},
+                "fine": {"es": f"Sin compra necesaria. Mayores de 18 años que vivan en el área de Salinas y Monterey, CA. Hay dos formas de participar en el mismo sorteo: registrarte gratis en esta página (1 boleto por persona) o con las acciones del post fijado en Instagram @yolybrowstudio (1 boleto por cada acción: seguir la página, dar like, comentar etiquetando a una amiga distinta y compartir en tu historia). Cierra el 1 de enero de 2027 a las 11:59 p. m. (hora del Pacífico). Ganadora elegida al azar el 2 de enero de 2027; le avisamos por texto o por mensaje directo de Instagram y tiene 48 horas para responder. Premio: primera sesión de Cejas Ombré Powder en Yoly Brow Studio (valor $550), sujeto a consulta previa. El retoque de las 6 semanas ({RETOQUE}) no está incluido. No es transferible ni canjeable por dinero. Esta promoción no está patrocinada, avalada ni administrada por Meta, Facebook o Instagram.",
+                         "en": f"No purchase necessary. Open to people 18+ living in the Salinas and Monterey, CA area. There are two ways to enter the same giveaway: sign up free on this page (1 entry per person) or do the actions on the pinned Instagram post @yolybrowstudio (1 entry per action: follow, like, comment tagging a different friend, share to your story). Closes January 1, 2027 at 11:59 p.m. Pacific. Winner picked at random on January 2, 2027; we text or Instagram-DM the winner, who has 48 hours to reply. Prize: first Ombré Powder Brows session at Yoly Brow Studio ($550 value), subject to a consultation. The 6-week touch-up ({RETOQUE}) is not included. Not transferable or redeemable for cash. This promotion is not sponsored, endorsed or administered by Meta, Facebook or Instagram."},
                 "opener": {"es": "se registró gratis en el sorteo de invierno de Yoly Brow Studio para ganar una sesión de Cejas Ombré Powder (valor $550). No pidió ningún descuento ni voucher: es un boleto del sorteo. Dale las gracias, dile que ya está participando y que elegimos a la ganadora al azar el 2 de enero y le avisamos por este mismo número. Pregúntale si alguna vez se ha hecho cejas permanentes."},
                 "text": {"es": "¡Hola {nombre}! Soy Sofía, la asistente de {artista}. Ya estás participando en el sorteo de Cejas Ombré Powder (valor $550).\n\nElegimos a la ganadora el 2 de enero y te avisamos por aquí.\n\n¿Alguna vez te has hecho cejas permanentes?",
                          "en": "Hi {nombre}! I'm Sofía, {artista}'s assistant. You're entered in the Ombré Powder Brows giveaway ($550 value).\n\nWe pick the winner on January 2 and will let you know here.\n\nHave you ever had permanent brows done?"}},

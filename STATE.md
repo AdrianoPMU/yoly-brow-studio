@@ -11,11 +11,12 @@ Branch: `feat/yoly-invierno-ads` · Notas: `campaigns/2026-12-invierno/README.md
 - Página de revisión: revision.pmuacademia.com/yoly-invierno-5149d4/
 
 ## Decisiones
-- Precio y fechas copiados de Lizbeth: valor $550 → $397; sorteo 2 dic–1 ene, ganadora 2 ene.
+- Precio de Yoly (de sus briefs de diciembre): valor $550 → $397, retoque $195. Fechas del sorteo como Lizbeth: 2 dic–1 ene, ganadora 2 ene.
 - Solo trabajo real de Yoly en las tomas de prueba. Nada de fotos de Lexxi.
 - El sorteo pagado solo pide registrarse; el orgánico usa follow/like/tag/share.
 - Nada se prende en Meta sin presupuesto y OK de Adriano.
 
 ## Falta
+- Desactivar /regalo-navidad el 25 dic y /sorteo el 2 ene (SQL en el README; pedir OK).
 - Aprobación de Yoly (videos + páginas) por WhatsApp.
 - Subir anuncios a Meta después de la aprobación.

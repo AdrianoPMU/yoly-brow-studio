@@ -37,7 +37,7 @@ Están en `SCRIPTS` dentro de `reels/render_reels.py`. 1A–1C mujeres, 2A–2C 
 - Botón: Más información → /voucher/regalo-navidad
 
 **3 · Sorteo (anuncio pagado)**
-- Texto: Chicas de Salinas: Yoly Brow Studio regala una sesión de Cejas Ombré Powder (valor $550). Participar es gratis y te toma 20 segundos. Cierra el 1 de enero y elegimos a la ganadora el 2 de enero. Sin compra necesaria. Esta promoción no está patrocinada ni administrada por Meta.
+- Texto: Chicas de Salinas: Yoly Brow Studio regala una sesión de Cejas Ombré Powder (valor $550). Participar es gratis y te toma 20 segundos. Cierra el 1 de enero y elegimos a la ganadora el 2 de enero. Sin compra necesaria. Esta promoción no está patrocinada, avalada ni administrada por Meta, Facebook o Instagram.
 - Título: Gana tus Cejas Ombré Powder · Valor $550
 - Botón: Registrarte → /voucher/sorteo
 
@@ -47,6 +47,13 @@ El texto completo está en la página de revisión. Cada acción da un boleto (s
 Las reglas oficiales de la página `/voucher/sorteo` cubren el registro gratis del anuncio pagado.
 
 ## Pendiente
+
+- **Cerrar las páginas en su fecha.** Agenda Llena no tiene fecha de cierre por página (`voucher.days` cuenta desde cada registro). Con OK de Adriano:
+  - 25 dic: `update funnels set active=false where workspace_id='8ec38ff6-9e02-4ebf-a2b2-96f4ca9ae0cb' and slug='regalo-navidad';`
+  - 2 ene: lo mismo con `slug='sorteo'`.
+- Al publicar el reel orgánico en Instagram, marcar la etiqueta de contenido hecho con IA (la presentadora es IA). El post del sorteo es solo para Instagram (etiquetar/compartir no está permitido en páginas de Facebook).
+- La plantilla de voucher de Agenda Llena muestra "(Precio normal: $550)". El brief de Yoly pide "valor $550" hasta confirmar que cobró $550 en los últimos 90 días (CA B&P §17501). Confirmar con Yoly o quitar `regularPriceCents`.
+- Reel 2C dice "Quedan pocos certificados antes de Navidad"; la página ahora dice "Solo 25 certificados". Si Yoly pide cambios, regrabar 2C con "Solo hay veinticinco certificados".
 
 - Aprobación de Yoly (videos y páginas).
 - Subir a Meta cuando apruebe: preguntarle a Adriano presupuesto y fechas antes de prender nada.
