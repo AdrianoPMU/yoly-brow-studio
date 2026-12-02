@@ -103,7 +103,7 @@ Short rules: No purchase necessary. 18+ living within 20 miles of Salinas/Monter
 ```text
 ¡Felicidades [Nombre]! 🎉 Saliste ganadora del Sorteo de Invierno de Yoly Brow Studio (1 sesión de Ombré Powder Brows, valor $550).
 
-Tienes 48 horas para confirmar y apartar tu fecha (canjeable hasta el [PLACEHOLDER: 31 de enero de 2027]). ¿Qué días de la semana te quedan mejor para revisarlo juntas?
+Tienes 48 horas para confirmar tu premio (y puedes canjear tu cita antes del 31 de enero de 2027). ¿Qué días de la semana te quedan mejor para revisarlo juntas?
 — Yoly
 ```
 
@@ -112,7 +112,7 @@ Tienes 48 horas para confirmar y apartar tu fecha (canjeable hasta el [PLACEHOLD
 ```text
 ¡Hola [Nombre]! Gracias por participar en el sorteo de Yoly Brow Studio 💕 Ya anunciamos a la ganadora en el live.
 
-Por haber participado puedes aprovechar el precio de invierno de $397 (valor $550 — ahorras $153) mientras queden cupos de diciembre. Tienes 7 días desde hoy para agendar y asegurar tu lugar con $75 de depósito (abonados a los $397).
+Por haber participado puedes aprovechar el precio de invierno de $397 (valor $550 — ahorras $153) mientras queden cupos de invierno. Tienes 7 días desde hoy para agendar y asegurar tu lugar con $75 de depósito (abonados a los $397).
 
 ¿Ya te habías hecho cejas antes o sería tu primera vez?
 — [Yoly / Equipo de Yoly Brow Studio]
@@ -133,7 +133,7 @@ Por haber participado te regalo un voucher de $100 OFF sobre el valor de $550 (t
 ```text
 Hi [Name]! Thanks for entering the Yoly Brow Studio giveaway 💕 We just announced the winner on the live.
 
-As a thank-you for entering, you can claim the $397 Winter Offer ($550 value — save $153) while December spots remain. You have 7 days from today to book and lock your spot with a $75 deposit applied toward the $397.
+As a thank-you for entering, you can claim the $397 Winter Offer ($550 value — save $153) while Winter spots remain. You have 7 days from today to book and lock your spot with a $75 deposit applied toward the $397.
 
 Have you ever had your brows done before, or would this be your first time?
 — [Yoly / Yoly Brow Studio Team]

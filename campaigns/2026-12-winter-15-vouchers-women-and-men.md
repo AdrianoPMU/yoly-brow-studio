@@ -175,10 +175,10 @@
 >
 > 1️⃣ Aseguras 1 de los **15 cupos de invierno a $397** (valor $550 — ahorras $153) comprando la tarjeta de regalo digital (o apartando con $75 de depósito y liquidando los $322 antes de su cita para que ella no pague nada).
 > 2️⃣ Recibes el **certificado digital de Yoly Brow Studio** al instante, listo para entregar en Navidad.
-> 3️⃣ Ella escoge su fecha cuando quiera y Yoly diseña sus cejas paso a paso con ella antes de empezar.
+> 3️⃣ Ella escoge su fecha hasta el **31 de enero** para aprovechar el precio de invierno de $397 (y después de esa fecha los $397 siguen vigentes como crédito sin vencimiento). Yoly diseña sus cejas paso a paso con ella antes de empezar.
 >
 > Sin filas, sin adivinanzas y con valor de tarjeta de regalo que nunca vence.
-> Toca abajo antes de que se terminen los 15 cupos de diciembre 👇
+> Toca abajo antes de que se terminen los 15 cupos de invierno 👇
 
 ### Primary Text · English
 > 🎄 A CHRISTMAS GIFT IN SALINAS YOU CAN'T GO WRONG WITH 🎄
@@ -239,7 +239,7 @@
   ```
 - **SMS de seguimiento (24 h si no respondió — termina en pregunta):**
   ```text
-  Hola [Nombre], soy la asistente de Yoly Brow Studio. ¿Todavía quieres dejar listo el certificado de regalo para [Nombre de ella] antes de que se llenen los 15 cupos de diciembre?
+  Hola [Nombre], soy la asistente de Yoly Brow Studio. ¿Todavía quieres dejar listo el certificado de regalo para [Nombre de ella] antes de que se llenen los 15 cupos de invierno?
   ```
 
 ---
