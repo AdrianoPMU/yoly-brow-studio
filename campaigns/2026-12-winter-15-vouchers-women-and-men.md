@@ -8,7 +8,7 @@
 
 > **Bloqueadores obligatorios antes de activar anuncios ($0 gastado hasta completar):**
 > - [ ] **Conectar Stripe o Square en el workspace de Yoly** (`8ec38ff6-9e02-4ebf-a2b2-96f4ca9ae0cb` — al 1 dic tenía 0 procesadores conectados y $0 depósitos cobrados) y activar **Tarjetas de Regalo** en Agenda Llena.
-> - [ ] **Confirmar pool compartido de 15 cupos:** ambos destinos (`yolybrowstudio.com/voucher` y `yolybrowstudio.com/regalo-esposa`) descuentan del mismo límite de 15; un lugar queda asegurado **al completar el pago ($75 depósito o tarjeta de $397)**, no solo al llenar el formulario. Pausar anuncios al llegar a 0.
+> - [ ] **Confirmar pool compartido de 15 cupos:** ambos destinos (`yolybrowstudio.com/voucher` y `yolybrowstudio.com/regalo`) descuentan del mismo límite de 15; un lugar queda asegurado **al completar el pago ($75 depósito o tarjeta de $397)**, no solo al llenar el formulario. Pausar anuncios al llegar a 0.
 > - [ ] **Verificar referencia de $550 (CA Bus. & Prof. Code §17501):** confirmar si Yoly cobró $550 en los últimos 90 días; mientras tanto, usar **"valor $550"** en anuncios en lugar de "precio regular $550".
 > - [ ] **Probar flujo completo de regalo antes de lanzar:** pago de tarjeta $397 (y depósito $75) → entrega automática del certificado digital → reserva de cita de ella.
 > - [ ] **Confirmar con Yoly política si la destinataria del regalo no es candidata PMU** (`[PLACEHOLDER: crédito para otro servicio o reembolso — confirmar con Yoly]`).
@@ -199,7 +199,7 @@
 - **Headline EN:** `🎄 Gift Ombré Brows in Salinas ($397)`
 - **Description ES:** `Valor $550 · Certificado digital · Solo 15 cupos`
 - **Description EN:** `$550 value · Digital certificate · 15 spots only`
-- **CTA Button:** `SHOP_NOW` (o `GET_OFFER`) → `https://yolybrowstudio.com/regalo-esposa`
+- **CTA Button:** `SHOP_NOW` (o `GET_OFFER`) → `https://yolybrowstudio.com/regalo`
 
 ## 5. Guión de Video (25–30 s — Regalo de Navidad · Policy-Safe)
 *(La reacción real `reaccion.mp4` se presenta honestamente como resultado real de una clienta del estudio — sin insinuar que fue un regalo)*
@@ -215,8 +215,8 @@
 | 11–19 s | Mockup limpio de Certificado Digital de Regalo de Yoly Brow Studio + `yoly.jpg` | "No tienes que adivinar tallas, colores ni fechas: compras el certificado digital en dos minutos y ella elige el día de su cita." |
 | 19–26 s | `resultado-4.jpg` + flecha CTA | "Solo hay quince cupos de invierno con ciento cincuenta y tres dólares de ahorro. Toca el botón abajo y déjalo listo hoy." |
 
-## 6. Spec de Landing Page dedicada (`https://yolybrowstudio.com/regalo-esposa`)
-*(Una sola URL canónica; conectada al checkout de Tarjetas de Regalo de Agenda Llena)*
+## 6. Spec de Landing Page dedicada (`https://yolybrowstudio.com/regalo`)
+*(Una sola URL canónica — sin asumir estado civil en la URL; conectada al checkout de Tarjetas de Regalo de Agenda Llena)*
 
 - **Top bar:** `🎄 Especial de Navidad en Salinas · Solo 15 cupos de invierno a $397 (valor $550) · [contador real compartido]`
 - **Hero H1:** `Regala cejas Ombré Powder esta Navidad — sin adivinar tallas ni fechas`
@@ -225,14 +225,14 @@
 - **Opción secundaria (si prefiere reservar primero):** **"Apartar con $75 de depósito"** → aclara explícitamente: *"$75 hoy aseguran 1 de los 15 cupos de invierno; los $322 restantes los cubres tú antes o el día de su cita para que ella no pague nada."*
 - **Preguntas frecuentes (ES + EN equivalentes):**
   - *¿Y si no sé qué forma o color quiere?* → Yoly hace una revisión y diseño personalizado con lápiz antes de empezar; no se realiza nada hasta que ella apruebe la forma.
-  - *¿Vence la tarjeta de regalo?* → **No.** En California, el valor pagado en una tarjeta de regalo nunca expira.
+  - *¿Vence la tarjeta de regalo y qué cubre después de enero?* → **El saldo pagado ($397) nunca vence en California.** El precio promocional de $397 para Ombré Powder aplica para citas agendadas hasta el **31 de enero de 2027** (`[PLACEHOLDER: confirmar fecha con Yoly]`); después de esa fecha, los $397 completos siguen vigentes como crédito aplicable al precio normal o a cualquier servicio del estudio.
   - *¿Y si ella ya tiene cejas previas o no fuera candidata?* → `[PLACEHOLDER: confirmar con Yoly — el valor pagado puede usarse en otro servicio del estudio o devolverse según la política confirmada por Yoly]`.
-- **Consentimiento SMS obligatorio bajo el formulario (10DLC — idéntico a `Voucher.tsx`):**
+- **Casilla opcional de consentimiento SMS (10DLC — NUNCA requerida para completar la compra; idéntica a `Voucher.tsx`):**
   > *ES:* "Acepto recibir mensajes de texto de Yoly Brow Studio sobre mi certificado de regalo y citas, incluso automatizados. La frecuencia varía. Pueden aplicar tarifas de mensajes y datos. Responde STOP para cancelar o HELP para ayuda. No es condición de compra."
   > *EN:* "I agree to receive text messages from Yoly Brow Studio about my gift certificate and appointments, including automated texts. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. Not a condition of purchase."
 
 ## 7. Mensajes de seguimiento por SMS (Comprador de Regalo — concisos, con pregunta)
-*(Solo se envían si el comprador marcó el consentimiento SMS en la página)*
+*(Solo se envían si el comprador marcó la casilla opcional de consentimiento SMS)*
 - **SMS inmediato (si dejó sus datos sin completar pago):**
   ```text
   ¡Hola [Nombre]! Soy la asistente de Yoly Brow Studio en Salinas 🎄 Para asegurar 1 de los 15 cupos de invierno ($397) y mandarte el certificado digital para [Nombre de ella], ¿prefieres el link de regalo completo ($397) o apartar con $75 de depósito?
@@ -249,7 +249,7 @@
 | Ad Set | Audiencia | Ubicación | Presupuesto inicial | Destino |
 |---|---|---|---|---|
 | `Yoly_Winter15_Mujeres_ES` | Mujeres 24–48 · Español · Advantage+ OFF | Salinas + Monterey, CA (20 mi) | $15–$20/día | `https://yolybrowstudio.com/voucher` |
-| `Yoly_Winter15_Regalo_Hombres_ES_EN` | Hombres 25–54 · Español + English · Advantage+ OFF | Salinas + Monterey, CA (20 mi) | $10–$15/día (hasta Dic 23) | `https://yolybrowstudio.com/regalo-esposa` |
+| `Yoly_Winter15_Regalo_Hombres_ES_EN` | Hombres 25–54 · Español + English · Advantage+ OFF | Salinas + Monterey, CA (20 mi) | $10–$15/día (hasta Dic 23) | `https://yolybrowstudio.com/regalo` |
 
 ### Plan de prueba (Hopkins · Step 9)
 1. **Primera ronda (3 variantes activas):**

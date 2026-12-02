@@ -67,7 +67,7 @@ Cómo participar (toma 10 segundos):
 Cierra el miércoles 9 de diciembre a las 11:59 pm PT. La ganadora se elige al azar en vivo el jueves 10 de diciembre.
 Todas las participantes reciben un voucher de agradecimiento por mensaje directo 💌
 
-Bases breves: Sin obligación de compra. Solo mayores de 18 años residentes a 20 millas de Salinas/Monterey. Premio no transferible, sujeto a ser candidata para PMU ([PLACEHOLDER: primera sesión, retoque no incluido / confirmar]), canjeable antes del [PLACEHOLDER: 31 de enero de 2027]. Bases completas en [PLACEHOLDER: URL]. Este sorteo no está patrocinado, avalado ni administrado por Instagram ni Meta; al participar eximes a Instagram de toda responsabilidad.
+Bases breves: Sin obligación de compra. Solo mayores de 18 años residentes a 20 millas de Salinas/Monterey. La ganadora tiene 48 h para confirmar su premio. Premio no transferible, sujeto a ser candidata para PMU ([PLACEHOLDER: primera sesión, retoque no incluido / confirmar]), canjeable antes del 31 de enero de 2027. Bases completas abajo / en el enlace de la bio. Este sorteo no está patrocinado, avalado ni administrado por Instagram ni Meta; al participar eximes a Instagram de toda responsabilidad.
 ```
 
 ### B. Caption en English (reglas idénticas)
@@ -82,7 +82,7 @@ How to enter (takes 10 seconds):
 Closes Wednesday, Dec 9 at 11:59 PM PT. One winner is chosen at random live on Thursday, Dec 10.
 Everyone who enters receives a thank-you voucher by DM 💌
 
-Short rules: No purchase necessary. 18+ living within 20 miles of Salinas/Monterey, CA. Non-transferable, must be a candidate for PMU ([PLACEHOLDER: first session, touch-up not included / confirm]), redeem by [PLACEHOLDER: Jan 31, 2027]. Full rules at [PLACEHOLDER: URL]. This giveaway is not sponsored, endorsed, or administered by Instagram or Meta, and entrants release Instagram from all responsibility.
+Short rules: No purchase necessary. 18+ living within 20 miles of Salinas/Monterey, CA. Winner has 48 hours to claim. Non-transferable, must be a candidate for PMU ([PLACEHOLDER: first session, touch-up not included / confirm]), redeem by Jan 31, 2027. Full rules in bio link. This giveaway is not sponsored, endorsed, or administered by Instagram or Meta, and entrants release Instagram from all responsibility.
 ```
 
 ### C. Guión de 20 segundos para Reel / Historia de Yoly (ES)
@@ -108,11 +108,11 @@ Tienes 48 horas para confirmar y apartar tu fecha (canjeable hasta el [PLACEHOLD
 ```
 
 ### B. DM de consolación — Español (enviar después del Live del Jueves 10 dic)
-**Versión A (recomendada si quedan cupos de los 15 Vouchers de Invierno — alinea el precio a $397):**
+**Versión A (recomendada mientras queden cupos de los 15 Vouchers de Invierno — alinea el precio a $397):**
 ```text
 ¡Hola [Nombre]! Gracias por participar en el sorteo de Yoly Brow Studio 💕 Ya anunciamos a la ganadora en el live.
 
-Por haber participado te reservo 1 de los Vouchers de Invierno a $397 (valor regular $550 — ahorras $153). Tienes 7 días desde hoy para agendar tu cita con $75 de depósito (abonados a los $397).
+Por haber participado puedes aprovechar el precio de invierno de $397 (valor $550 — ahorras $153) mientras queden cupos de diciembre. Tienes 7 días desde hoy para agendar y asegurar tu lugar con $75 de depósito (abonados a los $397).
 
 ¿Ya te habías hecho cejas antes o sería tu primera vez?
 — [Yoly / Equipo de Yoly Brow Studio]
@@ -122,17 +122,28 @@ Por haber participado te reservo 1 de los Vouchers de Invierno a $397 (valor reg
 ```text
 ¡Hola [Nombre]! Gracias por participar en el sorteo de Yoly Brow Studio 💕 Ya anunciamos a la ganadora en el live.
 
-Por haber participado te regalo un voucher de $100 OFF sobre el valor de $550 (te queda en $450, no acumulable con otras promos). Es válido por 7 días desde hoy para agendar tu cita con $75 de depósito.
+Por haber participado te regalo un voucher de $100 OFF sobre el valor de $550 (te queda en $450, no acumulable con otras promos). Es válido por 7 días desde hoy para agendar y asegurar tu lugar con $75 de depósito.
 
 ¿Ya te habías hecho cejas antes o sería tu primera vez?
 — [Yoly / Equipo de Yoly Brow Studio]
 ```
 
 ### C. DM de consolación — English
+**Version A (while Winter 15-Voucher spots remain — $397):**
 ```text
 Hi [Name]! Thanks for entering the Yoly Brow Studio giveaway 💕 We just announced the winner on the live.
 
-As a thank-you for entering, I'm setting aside a Winter Voucher for you at $397 ($550 value — save $153) [OR: $100 OFF the $550 value ($450 total, cannot be combined)]. You have 7 days from today to book your appointment with a $75 deposit applied toward the total.
+As a thank-you for entering, you can claim the $397 Winter Offer ($550 value — save $153) while December spots remain. You have 7 days from today to book and lock your spot with a $75 deposit applied toward the $397.
+
+Have you ever had your brows done before, or would this be your first time?
+— [Yoly / Yoly Brow Studio Team]
+```
+
+**Version B (if all 15 Winter spots are already claimed — $100 OFF):**
+```text
+Hi [Name]! Thanks for entering the Yoly Brow Studio giveaway 💕 We just announced the winner on the live.
+
+As a thank-you for entering, here is a $100 OFF voucher toward the $550 value ($450 total, cannot be combined with other offers). You have 7 days from today to book and lock your spot with a $75 deposit applied toward the total.
 
 Have you ever had your brows done before, or would this be your first time?
 — [Yoly / Yoly Brow Studio Team]
@@ -159,7 +170,7 @@ Have you ever had your brows done before, or would this be your first time?
 ### Headline, Description & CTA (Anuncio Pagado)
 - **Headline (ES):** `Sorteo Salinas: Gana Cejas Ombré ($550)`
 - **Headline (EN):** `Salinas Giveaway: Win $550 Ombré Brows`
-- **Description:** `Cierra mié 9 dic · Envía SORTEO para entrar`
+- **Description:** `Cierra mié 9 dic · Envía SORTEO para instrucciones`
 - **CTA Button:** `SEND_MESSAGE` (Click-to-IG DM)
 
 ### Segmentación y plan de prueba
@@ -168,3 +179,16 @@ Have you ever had your brows done before, or would this be your first time?
 - **Idioma:** Español (ad set principal) + opcional EN.
 - **Ubicaciones:** Instagram Feed + Reels + Stories (sin Audience Network).
 - **Métrica de éxito:** Costo por conversación `"SORTEO"` < $3 y citas agendadas con depósito de $75 desde el DM de consolación tras el Live del jueves 10 dic.
+
+---
+
+## 7. Bases Oficiales / Official Rules (listas para publicar en bio / página del estudio)
+
+- **Organizador / Sponsor:** Yoly Brow Studio, Salinas, CA.
+- **Sin obligación de compra / No purchase necessary:** Realizar una compra no aumenta las probabilidades de ganar.
+- **Elegibilidad / Eligibility:** Mayores de 18 años residentes en un radio de 20 millas de Salinas/Monterey, CA. Empleados o familiares directos excluidos.
+- **Vigencia / Entry Period:** Abre el **jueves 3 de diciembre de 2026** y cierra el **miércoles 9 de diciembre de 2026 a las 11:59 pm PT**.
+- **Cómo participar / How to Enter:** Seguir a `[PLACEHOLDER: @yolybrowstudio]` en Instagram y comentar el post oficial del sorteo etiquetando a 2 amigas locales (cada comentario con 2 amigas distintas cuenta como entrada adicional). Enviar `"SORTEO"` por DM solo entrega el enlace al post oficial para participar.
+- **Premio / Prize:** 1 sesión de Ombré Powder Brows (valor aproximado $550 USD; `[PLACEHOLDER: primera sesión, retoque no incluido / confirmar]`). Premio no transferible, sin canje por efectivo, sujeto a evaluación previa de candidatura para PMU y canjeable antes del **31 de enero de 2027**.
+- **Selección y reclamo / Selection & Claim:** 1 ganadora elegida al azar entre todas las entradas válidas y anunciada en vivo el **jueves 10 de diciembre de 2026**. Se notificará por DM y tendrá **48 horas** para confirmar; si no responde, se elegirá una suplente al azar.
+- **Exención de Instagram / Meta Release:** Este sorteo no está patrocinado, avalado, administrado ni asociado con Instagram ni Meta. Al participar, cada participante libera por completo a Instagram y Meta de toda responsabilidad.
