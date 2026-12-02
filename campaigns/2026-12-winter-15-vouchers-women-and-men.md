@@ -163,7 +163,7 @@
 > **Cero adivinanzas:**
 > • **Solo 15 cupos de invierno** a **$397** (valor $550 — ahorras $153)
 > • Recibes tu **certificado digital de regalo** listo para enviar o imprimir
-> • **Ella elige su fecha** y aprueba su diseño personalizado con Yoly antes de empezar
+> • **Ella elige su fecha** (precio de invierno de $397 para citas hasta el 31 de enero; después de esa fecha, los $397 siguen vigentes como crédito sin vencimiento) y aprueba su diseño personalizado con Yoly antes de empezar
 > • El valor pagado de la tarjeta de regalo **nunca vence**
 >
 > Toca **"Comprar ahora"** (o **"Obtener oferta"**) abajo y déjalo listo en 2 minutos 👇
@@ -188,7 +188,7 @@
 > Zero guesswork:
 > • **Only 15 Winter Gift Spots** at **$397** ($550 value — save $153)
 > • Instant **digital gift certificate** ready to print or send for Christmas morning
-> • **She chooses her own appointment date** and approves her custom brow shape with Yoly first
+> • **She chooses her own appointment date** ($397 winter rate applies to appointments through Jan 31; after that, the full $397 stays valid as studio credit) and approves her custom brow shape with Yoly first
 > • Paid gift card value **never expires**
 >
 > Tap below to lock in one of the 15 winter gift certificates in 2 minutes 👇
