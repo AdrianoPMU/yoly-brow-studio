@@ -499,7 +499,9 @@ def verify(cid: str, d: dict) -> dict:
     ref = norm_tokens(SCRIPTS[cid])
     hyp = [w["t"] for w in asr_words(d)]
     sm = difflib.SequenceMatcher(a=ref, b=hyp, autojunk=False)
-    issues = [(op, " ".join(ref[i1:i2]), " ".join(hyp[j1:j2])) for op, i1, i2, j1, j2 in sm.get_opcodes() if op != "equal"]
+    # Extra sounds after the last script word (e.g. a laugh) are cut by the trim to the last word + PAD_OUT, so they don't count.
+    issues = [(op, " ".join(ref[i1:i2]), " ".join(hyp[j1:j2])) for op, i1, i2, j1, j2 in sm.get_opcodes()
+              if op != "equal" and not (op == "insert" and i1 == len(ref))]
     return {"id": cid, "ratio": round(sm.ratio(), 3), "issues": issues, "asr": d["text"].strip(), "ok": not issues}
 
 
