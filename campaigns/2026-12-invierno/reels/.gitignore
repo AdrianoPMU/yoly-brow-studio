@@ -1,0 +1,7 @@
+# heavy/generated media stays local (videos are published to the review site)
+_work/
+out/
+clips/
+assets/*.mp4
+avatar/voice_ref.mp3
+qa/*.jpg
