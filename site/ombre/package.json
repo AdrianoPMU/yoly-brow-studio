@@ -1,0 +1,9 @@
+{
+  "name": "yoly-ombre-landing",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8793",
+    "deploy": "wrangler deploy"
+  }
+}

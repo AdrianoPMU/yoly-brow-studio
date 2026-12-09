@@ -1,0 +1,32 @@
+/* Yoly Brow Studio: colors and photo framing. The only stylesheet that differs between studios. */
+:root {
+  --cream: #FBF6F3;
+  --ink: #4E3632;
+  --muted: #745D58;
+  --navy: #4E3632;
+  --navy-2: #3E2A27;
+  --line: #E8D5CE;
+  --rose: #944E46;
+  --rose-dark: #7A3F38;
+  --rose-soft: #F1DCD5;
+  --rose-ring: rgba(148,78,70,.3);
+  --hero-h: 240px;
+  --hero-pos: 50% 50%;
+  --edu-pos: 50% 38%;
+  --faq-pos: 50% 42%;
+  --portrait-pos: 50% 20%;
+  --face-zoom: 1;
+  --face-at: 50% 50%;
+}
+
+/* Before / after of her own clients */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; background: #fff; }
+.half { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.ig-card.duo { display: grid; grid-template-rows: 1fr 1fr; gap: 3px; background: #fff; }
+.ig-card.duo img { width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; }
+.tag {
+  position: absolute; left: 8px; top: 8px;
+  padding: 4px 8px; border-radius: 4px;
+  background: rgba(17,17,17,.8); color: #fff;
+  font: 700 11px/1.2 var(--sans); letter-spacing: .05em; text-transform: uppercase;
+}
