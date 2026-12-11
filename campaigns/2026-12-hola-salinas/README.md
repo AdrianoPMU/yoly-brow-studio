@@ -37,27 +37,44 @@ We copy the structure only. Ali's presenter, photos, ads and audiences stay hers
 - **Destination:** yolybrowstudio.com/voucher (the page that converts best).
 - **When it's live:** pause `Voucher Ombré $397 - Oct 30` (120256349151820221, $10/day). Also pause the `Reserva` campaign (120257033941620221, $15/day), which is empty because its ads are already paused.
 
-## Video (Ali's format, Yoly's work)
+## Video (built 2026-12-11)
 
-Corner presenter (the winter presenter, who has only had about $118 of exposure, in a new outfit) over a loop of Yoly's own results: `result-4.mp4`, ombré before/after 1, `diseno.jpg`, plus any new photos she sends. Pills: "Cejas Ombré Powder · $397" / "Solo 15 vouchers". Karaoke captions.
-Built with the Client Ad Studio Presenter step (green screen). Talking clips come from free VidLab Playground generations (no paid API).
+Same layout as Ali's winner and Yoly's current winner: white pills on top, Yoly's before/after videos in the upper band (ANTES strip over DESPUÉS), and the presenter cut out in the bottom-right corner. No captions, same as both winners.
+The presenter is the winter presenter (`../2026-12-invierno/reels/avatar/`), who has had only about $118 of exposure. The current voucher ad's presenter has been running for 6 weeks.
 
-Script: about 23 words or fewer per 10-second clip.
+- **A:** `out/yoly-hola-salinas-397.mp4` (36 s), pill "cejas efecto polvo en Salinas 👀 / 15 vouchers a $397 (valor $550)"
+- **B:** `out/yoly-hola-monterey-397.mp4`, the same video with the Monterey opener and pill
 
-1A. ¡Hola Salinas! ¿Cansada de pintarte las cejas todas las mañanas? Mira lo que hace Yoly.
-1B. ¡Hola Monterey! ¿Cansada de pintarte las cejas todas las mañanas? Mira lo que hace Yoly.
-2. Son Cejas Ombré Powder: un acabado suave, como maquillaje, que se ve natural y te dura.
-3. Este mes Yoly abrió solo quince vouchers a trescientos noventa y siete dólares. Su valor es quinientos cincuenta.
-4. La consulta es gratis, diseñan tu forma juntas y pagas el día de tu cita.
-5. Toca el botón, deja tu nombre y aparta tu voucher antes de que se acaben.
+Background, in this order: `result-4`, `result-2`, `diseno.jpg`, `result-3`, `result-1` (agenda-llena `public/media/yoly-brow-studio`, the same clients as ba-1..4 on her site).
+**Left out on purpose:** `antes-despues-ombre-1` / `ba-ombre`. That is the same client photo as one of Ali's results, and ownership hasn't been confirmed. Her current winner opens on that photo.
 
-**Ad text:** ¿Cansada de dibujarte las cejas cada mañana? Yoly abrió solo 15 vouchers de Cejas Ombré Powder a $397 (valor $550). Consulta gratis, diseñan tu forma juntas y pagas el día de tu cita. 📍 Monterey
+Spoken lines (free VidLab 1.5 Talking Video generations in Aside, accent "Mexican Spanish, warm California Latina"). The take is sped up 1.12x:
+
+- H1. ¡Hola Salinas! ¿Cansada de pintarte las cejas todas las mañanas? Mira cómo quedan las cejas efecto polvo de Yoly.
+- H2. Hola Monterey. (same line after that.) The first take, "¡Hola Monterey!", came out as "Cansada Monterey", so we used the retake, `clips/H2b.mp4`.
+- B1. Son cejas Ombré Powder, un acabado suave como maquillaje, que se ve natural y no parece tatuaje.
+- B2. Yoly abrió solo quince vouchers a trescientos noventa y siete dólares. Su valor normal es quinientos cincuenta.
+- B3. La consulta es gratis y diseñamos tu forma juntas frente al espejo, a tu gusto.
+- B4. Toca el botón de abajo, deja tu nombre y aparta tu voucher antes de que se acaben.
+
+Whisper writes "Yoly" in the openers as "Jolly". Give it one listen.
+
+Rebuild:
+```bash
+/usr/bin/python3 make_bg.py _work 40
+GS=~/Developer/business-brain/scripts/greenscreen-ad
+/usr/bin/python3 $GS/stitch.py $PWD/_work/head_salinas.mp4 clips/H1.mp4 clips/B1.mp4 clips/B2.mp4 clips/B3.mp4 clips/B4.mp4
+ffmpeg -i _work/head_salinas.mp4 -filter_complex "[0:v]setpts=PTS/1.12,fps=24[v];[0:a]atempo=1.12[a]" -map "[v]" -map "[a]" _work/head_salinas_fast.mp4
+/usr/bin/python3 $GS/greenscreen.py _work/head_salinas_fast.mp4 _work/bg_loop.mp4 _work/cap_salinas.png ~/Developer/client-ad-studio/data/models/selfie_multiclass_256x256.tflite _work/ad_salinas_raw.mp4
+```
+
+**Ad text:** ¿Cansada de dibujarte las cejas cada mañana? Yoly abrió solo 15 vouchers de Cejas Ombré Powder a $397 (valor $550). Consulta gratis y diseñan tu forma juntas frente al espejo. 📍 Monterey
 **Headline:** Cejas Ombré Powder $397 · Solo 15 vouchers
-**Button:** Más información
+**Button:** Más información → yolybrowstudio.com/voucher
 
 ## Before going live
 
 - [ ] Check that the /voucher page still says 15 vouchers, $397, valor $550, and how many days.
 - [ ] "Valor $550": confirm Yoly charged $550 in the last 90 days (CA B&P §17501), or change it to "precio normal".
-- [ ] Adriano approves the $20/day and the two pauses. Yoly approves the video.
+- [ ] Yoly approves the video. Adriano builds the ads by hand: suggested as new ads inside the live voucher ad set (120256349164720221), so it keeps its history.
 - [ ] AI label on the ad (the presenter is AI).
