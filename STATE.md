@@ -20,3 +20,19 @@ Branch: `feat/yoly-invierno-ads` · Notas: `campaigns/2026-12-invierno/README.md
 - Desactivar /regalo-navidad el 25 dic y /sorteo el 2 ene (SQL en el README; pedir OK).
 - Aprobación de Yoly (videos + páginas) por WhatsApp.
 - Subir anuncios a Meta después de la aprobación.
+
+## Apertura $397 (copia de Lizbeth /promo/apertura/cejas) · empezó 2026-12-09
+Carpeta: `campaigns/2026-12-apertura/` (`make_hero.py`, fuentes de reels en `src/`, salidas en `out/`).
+- Paso 1 (fondo): 6 opciones en `out/opciones.jpg`, esperando que Adriano elija. 1–4 son de sus reels de FB (8 dic, 24 nov, 10 nov, 23 oct); 5–6 son `media/ba-2/3` (no las vi en su página).
+- Su IG no está ligado a su página de FB (1380000918520630) ni a la cuenta de anuncios `act_1408037880750119`: no hay API de IG. El riel "IG en vivo" saldría de los reels de su página de FB.
+- Ella ya está en `price_v1` (/voucher, ombre). La página nueva va con su propio tráfico (campaña aparte, URL aparte, sin `priceTest`).
+- Sin Zelle en `workspaces`; /promo usa Square ($75). Falta confirmar cuenta de tarjeta activa para el brazo B/C.
+
+## "¡Hola Salinas!" refresh (copia de la estructura de Ali) · 2026-12-11
+Brief: `campaigns/2026-12-hola-salinas/README.md`. El anuncio voucher bajó de 4.8% a 3.7% CTR y estuvo apagado del 1 al 10 dic (no es entrega). El de Ali: $4.37/lead con $20/día.
+Videos listos: `campaigns/2026-12-hola-salinas/out/` (Salinas 36 s, Monterey 37 s). Falta: aprobación de Yoly; Adriano arma la campaña a mano.
+
+## /promo/graba/ · Yoly se graba ella misma · 2026-12-11
+En vivo: yolybrowstudio.com/promo/graba/ (noindex, sin pixel, sin links). Worker yoly-ombre 1b4ff9bf (rangos 206 para iPhone + arreglo de /promo/graba sin diagonal).
+Guion sin voucher: Hola Salinas → Yoly de Monterey, promoción de invierno → $397 vs $550 → 4 preguntas, $75 o llamada gratis. Drive: folders/1x1hhe0Xg5y_a8MMLvJITskn_pKzHmYzG
+Falta: que suba sus videos; recortarla con greenscreen-ad sobre su trabajo.
