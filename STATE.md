@@ -33,6 +33,6 @@ Brief: `campaigns/2026-12-hola-salinas/README.md`. El anuncio voucher bajó de 4
 Videos listos: `campaigns/2026-12-hola-salinas/out/` (Salinas 36 s, Monterey 37 s). Falta: aprobación de Yoly; Adriano arma la campaña a mano.
 
 ## /promo/graba/ · Yoly se graba ella misma · 2026-12-11
-En vivo: yolybrowstudio.com/promo/graba/ (noindex, sin pixel, sin links). Worker yoly-ombre 1b4ff9bf (rangos 206 para iPhone + arreglo de /promo/graba sin diagonal).
+En vivo: yolybrowstudio.com/promo/graba/ (noindex, sin pixel, sin links), con 3 anuncios UK de ejemplo (nunca usarlos en anuncios). Worker yoly-ombre 35b4865c (rangos 206 para iPhone + arreglo de /promo/graba sin diagonal).
 Guion sin voucher: Hola Salinas → Yoly de Monterey, promoción de invierno → $397 vs $550 → 4 preguntas, $75 o llamada gratis. Drive: folders/1x1hhe0Xg5y_a8MMLvJITskn_pKzHmYzG
 Falta: que suba sus videos; recortarla con greenscreen-ad sobre su trabajo.
