@@ -13,14 +13,16 @@
 | Nov 29–Dec 5 | $29 | 7 | $4.11 | 3.76% | 1,833 |
 | Dec 6–10 | $15 | 1 | $15.31 | 3.70% | 1,299 |
 
-CTR went from about 4.8% to 3.7%, and Meta now spends about $2–3 a day of the $10. It has run for 6 weeks at the same face.
-The Dec 4 tests did worse: Invierno $10.21/lead, Regalo Navidad 0 leads, Reserva $48.51/lead. All paused.
+CTR went from about 4.8% to 3.7%, and it has run for 6 weeks with the same face. The low spend in the last two rows is **not** a delivery problem.
+The activity log shows the campaign was paused Dec 1 at 5:46 PM (together with Laminado) and turned back on Dec 10 at 5:04 AM. Each day it ran, it spent its full $10 (Dec 10: $16.99).
+Dec 4–8, the Invierno, Regalo and Reserva tests ran instead and did worse: Invierno $10.21/lead, Regalo Navidad 0 leads, Reserva $48.51/lead. They were paused Dec 8 at 3:50 PM.
+From Dec 2 to 3 and from Dec 8 at 3:50 PM to Dec 10, nothing ran in the account.
 
 **Ali's ad**, "Video Avatar | $397 | Ombré" (52593948241294), $20/day: last 30 days $586, 134 leads, **$4.37/lead**, CTR 5.3%.
 Weekly CPL stayed between $3.41 and $5.31 for 6 weeks. It is one ad in one ad set, going to /voucher.
 
 What Ali does that Yoly isn't doing right now:
-1. **$20/day on one ad, nothing else.** Yoly's money was split across 4 campaigns on Dec 4–8, and now only about $3/day is going out.
+1. **$20/day on one ad, left on without stopping.** Yoly's winner was switched off for 9 days and its money went to new tests. It was back to $10/day on Dec 10.
 2. **Same format the whole time:** small AI presenter in the corner, **real results rotating behind her**, white headline pills, karaoke captions, and she opens by greeting the city: "¡Hola Los Ángeles!"
 3. **Audience:** Advantage+ Audience off. Yoly's ad set has it on (`advantage_audience: 1`).
 4. **Simple voucher page:** /voucher ($6.52/lead at Yoly) beat /invierno ($10.21) and /f/reserva ($48.51).
