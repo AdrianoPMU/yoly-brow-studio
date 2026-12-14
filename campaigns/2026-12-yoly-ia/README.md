@@ -1,7 +1,7 @@
 # Yoly IA · anuncios con una versión IA de Yoly · 2026-12-14
 
 Adriano confirmó el 2026-12-14 que Yoly aceptó que se use una versión IA de su cara en sus anuncios.
-Borradores locales. Nada publicado, nada en Meta, no se le escribió a Yoly.
+Nada en Meta, no se le escribió a Yoly. Página de revisión para Yoly (noindex): https://revision.pmuacademia.com/yoly-ia-2cb6c1/ (14 dic).
 
 ## Reglas antes de correrlos
 - **Etiqueta de IA de Meta obligatoria** en los dos anuncios (la presentadora y la voz son IA). Marcar "contenido hecho o alterado con IA" al crear el anuncio.
@@ -25,7 +25,8 @@ Borradores locales. Nada publicado, nada en Meta, no se le escribió a Yoly.
    - L4a "Toca el botón, responde cuatro preguntas y aparta tu cita con setenta y cinco dólares, que se descuentan del precio."
    - L4b "Y si tienes dudas, agenda una llamada gratis con mi equipo." (la línea 4 del guion tenía 34 palabras; se partió en dos)
 5. **Edición** (`edit_yoly_ia.py`, layout de Jami del 13 dic): 📍 arriba, gancho con Yoly a pantalla completa, luego sus resultados sin recortar en el panel de arriba (ANTES/DESPUÉS van encima de las fotos, nunca sobre ellas), subtítulos debajo del panel, Yoly recortada en la esquina, precio a la izquierda, tarjeta final. Velocidad 1.1x (la voz de VidLab es lenta). Recorte con chroma key + despill (el fondo es verde plano; quedó más limpio que el segmentador de `greenscreen.py`).
-   - Fotos: solo trabajo de Yoly (`media/ba-1..4`, `resultado-1..4`, `diseno`). Sin `antes-despues-ombre-1` (no confirmado) y nada de Lexxi.
+   - **v2 (14 dic, pedido de Adriano):** el fondo ahora son los clips del anuncio ganador (`yoly-voucher-ES-v2.mp4`): `result-1,3,5,2,6,4.mp4` de Brows By Lexxi, enteros en el panel, con la etiqueta "Inspiración de estilo · Brows By Lexxi" (igual que Jami). Se dejó fuera `ba-ombre` (dueña no confirmada). La v1 con solo fotos de Yoly está en `_work/edit_yoly_ia.v1-own-photos.py`.
+   - v1 fotos: solo trabajo de Yoly (`media/ba-1..4`, `resultado-1..4`, `diseno`). Sin `antes-despues-ombre-1` (no confirmado) y nada de Lexxi.
 
 ```bash
 ~/work/.venv-videokit/bin/python transcribe.py S1 M1 L2 L3 L4a L4b   # clips/<ID>.json

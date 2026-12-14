@@ -38,7 +38,7 @@ CAPS = {
             ("con $75", "con"), ("que se descuentan", "que"), ("del precio.", "del")],
     "L4b": [("Y si tienes dudas,", "si"), ("agenda una llamada gratis", "agenda"), ("con mi equipo.", "con")],
 }
-# her own work only (no antes-despues-ombre-1, nothing from Lexxi)
+# v1 slides (her own photos), kept for reference; v2 uses BG_CLIPS below
 SLIDES = [("ba", 1), ("one", "resultado-1"), ("ba", 2), ("one", "resultado-4"), ("ba", 3),
           ("one", "resultado-2"), ("ba", 4), ("one", "resultado-3"), ("one", "diseno")]
 SLIDE_S = 2.8
@@ -108,9 +108,47 @@ def slide_image(kind, ref):
     return c, bottom
 
 
-SLIDE_IMGS = [slide_image(k, r) for k, r in SLIDES]
-PANEL_BOTTOM = max(b for _, b in SLIDE_IMGS)
-CAP_Y = PANEL_BOTTOM + 28
+# v2 (Dec 14, Adriano: "take the pictures from Yoly's winning ad"): the winner's healed close-ups are
+# Lexxi's result clips 1,3,5,2,6,4 (work log 2026-10-30), so they carry the same credit as Jami's ads.
+# The winner's opener (ba-ombre / antes-despues-ombre-1) stays out: ownership unconfirmed (also in Ali's ad).
+LEXXI = HERE.parent.parent.parent / "agenda-llena/public/media/brows-by-lexxi"
+CLIPS_BG = [1, 3, 5, 2, 6, 4]
+CLIP_S = 4.4
+PANEL_W, PANEL_H, PANEL_Y = 484, 860, 150   # 9:16 panel, whole clip, no crop
+
+
+def load_clip(i):
+    cap = cv2.VideoCapture(str(LEXXI / f"result-{i}.mp4")); fps = cap.get(cv2.CAP_PROP_FPS); out = []
+    while True:
+        ok, f = cap.read()
+        if not ok: break
+        img = ImageOps.contain(Image.fromarray(cv2.cvtColor(f, cv2.COLOR_BGR2RGB)), (PANEL_W, PANEL_H), Image.LANCZOS)
+        fr = Image.new("RGBA", (PANEL_W + 12, PANEL_H + 12), (0, 0, 0, 0))
+        ImageDraw.Draw(fr).rounded_rectangle((0, 0, img.width + 11, img.height + 11), 18, fill=CREAM)
+        m = Image.new("L", img.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, img.width - 1, img.height - 1), 14, fill=255)
+        fr.paste(img, (6, 6), m)
+        out.append(fr)
+    return fps, out
+
+
+BG_CLIPS = [load_clip(i) for i in CLIPS_BG]
+CREDIT = pill("Inspiración de estilo · Brows By Lexxi", 26, INK + "CC", CREAM, pad=(20, 8), weight="SemiBold")
+
+
+def panel_at(t):
+    k = int(t / CLIP_S) % len(BG_CLIPS); lt = t % CLIP_S
+    def frame(kk, tt):
+        fps, fr = BG_CLIPS[kk]; return fr[min(int(tt * fps), len(fr) - 1)]
+    im = frame(k, lt)
+    if lt < 0.25 and t > 0.3:
+        prev = frame((k - 1) % len(BG_CLIPS), CLIP_S + lt)
+        if prev.size == im.size: im = Image.blend(prev, im, lt / 0.25)
+    c = Image.new("RGBA", (W, H)); c.alpha_composite(im, ((W - im.width) // 2, PANEL_Y))
+    paste(c, CREDIT, (W - CREDIT.width) // 2, PANEL_Y + im.height + 8)
+    return c
+
+
+CAP_Y = PANEL_Y + PANEL_H + 12 + 8 + CREDIT.height + 10
 
 PRICE = Image.new("RGBA", (560, 150))
 _d = ImageDraw.Draw(PRICE)
@@ -208,7 +246,7 @@ def main():
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-i", str(wav),
                             "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
                             "-movflags", "+faststart", "-shortest", str(out)], stdin=subprocess.PIPE)
-    PSC = 0.45; pw, ph = int(W * PSC), int(H * PSC); px, py = W - pw + 10, H - ph
+    PSC = 0.42; pw, ph = int(W * PSC), int(H * PSC); px, py = W - pw + 10, H - ph
     body_clock = 0.0; frames_total = 0
     for idx, (cid, s, e, ws) in enumerate(segs):
         caps = [((t - s) / SPEED, txt) for t, txt in caption_times(cid, ws)]
@@ -238,13 +276,7 @@ def main():
                     cp = pill(text, 54, INK + "E6", "white", maxw=980)
                     paste(canvas, cp, (W - cp.width) // 2, 1330)
                 else:
-                    k = int(body_clock / SLIDE_S) % len(SLIDE_IMGS)
-                    frac = (body_clock % SLIDE_S) / 0.25
-                    sl = SLIDE_IMGS[k][0]
-                    if frac < 1 and body_clock > 0.3:
-                        prev = SLIDE_IMGS[(k - 1) % len(SLIDE_IMGS)][0]
-                        sl = Image.blend(prev, sl, frac)
-                    canvas.alpha_composite(sl)
+                    canvas.alpha_composite(panel_at(body_clock))
                     paste(canvas, PRICE, 40, 1300)
                     paste(canvas, CHIP1, 40, 1470)
                     paste(canvas, CHIP2, 40, 1570)
