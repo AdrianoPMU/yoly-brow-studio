@@ -36,3 +36,9 @@ Videos listos: `campaigns/2026-12-hola-salinas/out/` (Salinas 36 s, Monterey 37 
 En vivo: yolybrowstudio.com/promo/graba/ (noindex, sin pixel, sin links), con 3 anuncios UK de ejemplo (nunca usarlos en anuncios). Worker yoly-ombre 35b4865c (rangos 206 para iPhone + arreglo de /promo/graba sin diagonal).
 Guion sin voucher: Hola Salinas → Yoly de Monterey, promoción de invierno → $397 vs $550 → 4 preguntas, $75 o llamada gratis. Drive: folders/1x1hhe0Xg5y_a8MMLvJITskn_pKzHmYzG
 Falta: que suba sus videos; recortarla con greenscreen-ad sobre su trabajo.
+
+## Yoly IA · Yoly en versión IA como presentadora · 2026-12-14
+Carpeta: `campaigns/2026-12-yoly-ia/` (README). Yoly aceptó su cara en IA (Adriano, 14 dic).
+Listos (locales, git-ignored): `out/yoly-ia-salinas.mp4` (32 s) y `out/yoly-ia-monterey.mp4` (32 s). 6 clips gratis del Playground, palabra por palabra.
+Voz sintética: no hay ni un audio de Yoly hablando en FB/IG. Pedirle una nota de voz de 20-30 s.
+Falta: aprobación de Yoly, etiqueta de IA en Meta, OK de Adriano. Su IG es @ylybeautylash.

@@ -1,0 +1,10 @@
+refs/
+_site/
+_work/
+clips/
+frames/
+voz/
+out/*.mp4
+out/*.jpg
+out/*.png
+__pycache__/
