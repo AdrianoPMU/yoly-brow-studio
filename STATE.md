@@ -43,4 +43,4 @@ Listos (locales, git-ignored): `out/yoly-ia-salinas.mp4` (32 s) y `out/yoly-ia-m
 Voz sintética: no hay ni un audio de Yoly hablando en FB/IG. Pedirle una nota de voz de 20-30 s.
 v2: fondo con los clips del anuncio ganador (Lexxi, con crédito). Revisión: https://revision.pmuacademia.com/yoly-ia-2cb6c1/
 Meta 14 dic: anuncios viejos y Reserva apagados; 2 anuncios IA PAUSADOS en el conjunto voucher (120256349164720221) → /promo/.
-Falta: aprobación de Yoly, etiqueta de IA en Ads Manager, OK de Adriano para prender. Su IG es @ylybeautylash.
+EN VIVO 14 dic: Yoly aprobó, $25/día, sin etiqueta de IA (decisión de Adriano). Siguiente: revisar CPL en 3-4 días. Su IG es @ylybeautylash.

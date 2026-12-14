@@ -49,3 +49,4 @@ Cuenta `act_1408037880750119`, campaña vieja `Voucher Ombré $397 - Página vou
 - Apagados el 14 dic: `Voucher - presentadora - Salinas y Monterey` (120256365443020221), `Voucher - imagen $397` (120256349173110221) y la campaña Reserva (120257033941620221). En toda la cuenta no corre nada.
 - Nuevos, PAUSADOS: `Yoly IA - Hola Salinas - /promo - Dic 14` (120257195396340221) y `Yoly IA - Hola Monterey - /promo - Dic 14` (120257195400460221) → https://yolybrowstudio.com/promo/ con utm_campaign=yoly-ia. 2 textos + 2 títulos cada uno, botón Más información.
 - Para prender: aprobación de Yoly + OK de Adriano, marcar la etiqueta de IA en Ads Manager (la API no la pone) y activar los 2 anuncios. Pendiente aún: el "valor $550" (últimos 90 días).
+- **14 dic 12:33 PT: PRENDIDOS.** Yoly aprobó (vía Adriano). Presupuesto de la campaña $10 → $25/día. Adriano decidió no marcar la etiqueta de IA.
