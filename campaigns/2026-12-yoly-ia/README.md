@@ -43,3 +43,9 @@ Nada en Meta, no se le escribió a Yoly. Página de revisión para Yoly (noindex
 - El switch "Use free generations" se apagó solo después de la espera (el botón pasó a "Generate 40 credits"). Revisar que esté prendido antes de cada clic.
 - Clics por `page.evaluate(...click())` no registran el video; usar el ref del snapshot.
 - Whisper pone la primera palabra en 0.00 s; el habla real empieza ~0.5-0.8 s. El script recorta por energía del audio.
+
+## Meta (armado 14 dic, todo PAUSADO)
+Cuenta `act_1408037880750119`, campaña vieja `Voucher Ombré $397 - Página voucher - Oct 30` (120256349151820221, $10/día, sigue ACTIVA pero sin anuncios prendidos), conjunto `Mujeres - Español - 20 mi` (120256349164720221; pixel Lead, el mismo evento que dispara /promo/).
+- Apagados el 14 dic: `Voucher - presentadora - Salinas y Monterey` (120256365443020221), `Voucher - imagen $397` (120256349173110221) y la campaña Reserva (120257033941620221). En toda la cuenta no corre nada.
+- Nuevos, PAUSADOS: `Yoly IA - Hola Salinas - /promo - Dic 14` (120257195396340221) y `Yoly IA - Hola Monterey - /promo - Dic 14` (120257195400460221) → https://yolybrowstudio.com/promo/ con utm_campaign=yoly-ia. 2 textos + 2 títulos cada uno, botón Más información.
+- Para prender: aprobación de Yoly + OK de Adriano, marcar la etiqueta de IA en Ads Manager (la API no la pone) y activar los 2 anuncios. Pendiente aún: el "valor $550" (últimos 90 días).

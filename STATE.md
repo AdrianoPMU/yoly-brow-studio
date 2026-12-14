@@ -42,4 +42,5 @@ Carpeta: `campaigns/2026-12-yoly-ia/` (README). Yoly aceptó su cara en IA (Adri
 Listos (locales, git-ignored): `out/yoly-ia-salinas.mp4` (32 s) y `out/yoly-ia-monterey.mp4` (32 s). 6 clips gratis del Playground, palabra por palabra.
 Voz sintética: no hay ni un audio de Yoly hablando en FB/IG. Pedirle una nota de voz de 20-30 s.
 v2: fondo con los clips del anuncio ganador (Lexxi, con crédito). Revisión: https://revision.pmuacademia.com/yoly-ia-2cb6c1/
-Falta: aprobación de Yoly, etiqueta de IA en Meta, OK de Adriano. Su IG es @ylybeautylash.
+Meta 14 dic: anuncios viejos y Reserva apagados; 2 anuncios IA PAUSADOS en el conjunto voucher (120256349164720221) → /promo/.
+Falta: aprobación de Yoly, etiqueta de IA en Ads Manager, OK de Adriano para prender. Su IG es @ylybeautylash.
