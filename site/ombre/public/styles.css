@@ -983,3 +983,4 @@ a.cta-submit { text-decoration: none; text-align: center; }
 .pay-or { display: flex; align-items: center; gap: 10px; margin: 6px 0 2px; font: 600 12.5px/1 var(--sans); color: var(--muted); }
 .pay-or::before, .pay-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .pay-card { min-height: 96px; margin-top: 8px; }
+#pay-err.info { color: var(--ink); font-weight: 600; }
