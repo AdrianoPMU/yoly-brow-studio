@@ -101,10 +101,14 @@
   const HELD_FIELDS = ['a', 'name', 'phone', 'email', 'sms', 'leadSaved', 'date', 'min', 'preferCall', 'alsoBook', 'hold'];
   const holdAlive = (h) => !!(h && typeof h.at === 'number' && Date.now() - h.at < HOLD_REUSE_MS);
   const clearKept = () => { try { localStorage.removeItem(HOLD_KEY); } catch {} };
+  // Her health answer (pregnancy / breastfeeding) is never written to localStorage. Only her other answers are kept; she can only be
+  // on the payment screen if that answer was the "fit" one (No), so a restored page gets that back, never the stored answer.
+  const HEALTH_ANSWERS = ['preg'];
+  const keptAnswers = () => { const a = { ...(st.a || {}) }; HEALTH_ANSWERS.forEach((k) => { delete a[k]; }); return a; };
   try {
     if (!st.leadSaved) { // a fresh session (another tab, or the browser came back from another app): pick up where she was
       const kept = JSON.parse(localStorage.getItem(HOLD_KEY) || 'null');
-      if (kept && kept.st && kept.st.leadSaved && typeof kept.at === 'number' && Date.now() - kept.at < HOLD_REUSE_MS) st = { ...st, ...kept.st, a: kept.st.a || {} };
+      if (kept && kept.st && kept.st.leadSaved && typeof kept.at === 'number' && Date.now() - kept.at < HOLD_REUSE_MS) st = { ...st, ...kept.st, a: { ...(kept.st.a || {}), preg: 0 }, keptAt: kept.at };
       else if (kept) clearKept();
     }
   } catch {}
@@ -112,8 +116,17 @@
   const save = () => {
     try { sessionStorage.setItem(KEY, JSON.stringify(st)); } catch {}
     try {
-      if (!paidDone && st.leadSaved && (at === 'pay' || holdAlive(st.hold))) {
-        localStorage.setItem(HOLD_KEY, JSON.stringify({ at: Date.now(), st: Object.fromEntries(HELD_FIELDS.map((k) => [k, st[k]])) }));
+      if (!paidDone && st.leadSaved && st.a && st.a.preg !== 1 && (at === 'pay' || holdAlive(st.hold))) {
+        // The 42 minutes count from the first time it was kept (or from the hold's own start): saving again never restarts them.
+        let first = Date.now();
+        try { const prev = JSON.parse(localStorage.getItem(HOLD_KEY) || 'null'); if (holdAlive(prev)) first = prev.at; } catch {}
+        if (holdAlive({ at: st.keptAt })) first = st.keptAt; // leaving the payment screen clears the copy, coming back must not restart the clock
+        if (st.hold && typeof st.hold.at === 'number') first = st.hold.at;
+        st.keptAt = first;
+        try { sessionStorage.setItem(KEY, JSON.stringify(st)); } catch {}
+        const kept = Object.fromEntries(HELD_FIELDS.map((k) => [k, st[k]]));
+        kept.a = keptAnswers();
+        localStorage.setItem(HOLD_KEY, JSON.stringify({ at: first, st: kept }));
       } else clearKept();
     } catch {}
   };
@@ -869,6 +882,11 @@
   const moneyF = (n) => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
   const heldMoney = () => moneyF(depositNow());
   const who = () => st.phone.replace(/\D/g, '').slice(-10) + '|' + (st.email || '').toLowerCase();
+  // A charge whose answer was lost or unclear (202, a timeout, a server error): kept on the hold (and so across a reload) for a few
+  // minutes after the last sign of it. While it lasts the hosted checkout is never offered, whatever an error says.
+  const DOUBT_MS = 4 * 60 * 1000;
+  const inDoubt = () => !!(st.hold && typeof st.hold.doubt === 'number' && Date.now() - st.hold.doubt < DOUBT_MS);
+  const setDoubt = (on) => { if (!st.hold) return; if (on) st.hold.doubt = Date.now(); else delete st.hold.doubt; save(); };
   const holdFresh = () => !!(st.hold && st.hold.date === st.date && st.hold.min === st.min && st.hold.who === who() && st.hold.checkoutUrl && holdAlive(st.hold));
 
   function mountPayShell() {
@@ -1023,9 +1041,12 @@
   // The hosted Square page: how it always worked. Used when the SDK can't start or the server asks for it.
   // It charges exactly the same deposit (no tax on top), so the page can say so in both modes.
   function useFallback(msg) {
+    // A charge whose answer we never got may have gone through: the hosted link would take a second payment. Never offered then.
+    if (inDoubt()) { showPayError(tx(WAIT_MSG), true); payBusy(false); setPayMode('retry'); return; }
     if (msg) showPayError(msg);
     setPayMode('fallback');
   }
+  const FALLBACK_MSG = () => L(`No pudimos abrir el pago aquí. Puedes pagar los mismos ${heldMoney()}, sin cargos extra, en la página segura de Square.`, `We could not open the payment here. You can pay the same ${heldMoney()}, no extra charges, on Square’s secure page.`);
 
   // Her time is held (and InitiateCheckout fires, browser and server) here, on her first payment tap: never when the screen opens.
   async function holdTime() {
@@ -1099,8 +1120,8 @@
       setPayMode('card');
     } catch (err) {
       if (run !== payRun) return;
-      showPayError(err.message);
-      setPayMode('retry');
+      // /payconfig failed or timed out (or the form could not start): the backup link is the way, not a lone "try again".
+      useFallback(FALLBACK_MSG());
     }
   }
 
@@ -1226,13 +1247,17 @@
         studio: C.studio, funnel: C.funnel, paymentId: st.hold.square.paymentId, sourceId, lang: EN ? 'en' : 'es',
         buyer: { givenName: b.givenName, familyName: b.familyName, email: b.email },
       });
-      if (r.unconfirmed || r.ok === false) { waitForPayment(r.thanksUrl, r.error); return; }
+      if (r.unconfirmed || r.ok === false) { setDoubt(true); waitForPayment(r.thanksUrl, r.error); return; }
       pending = null;
+      setDoubt(false);
       if (r.thanksUrl) { finishPaid(r.thanksUrl); return; }
       throw new Error(L('No pudimos confirmar tu pago.', 'We could not confirm your payment.'));
     } catch (err) {
       const d = err.data || {};
-      if (d.fallback) { pending = null; payBusy(false); useFallback(L(`No pudimos abrir el pago aquí. Puedes pagar los mismos ${heldMoney()}, sin cargos extra, en la página segura de Square.`, `We could not open the payment here. You can pay the same ${heldMoney()}, no extra charges, on Square’s secure page.`)); return; }
+      if (d.fallback) {
+        if (inDoubt()) { payBusy(false); showPayError(tx(WAIT_MSG), true); setPayMode('card'); return; } // a charge may be in flight: the token stays, no hosted link
+        pending = null; payBusy(false); useFallback(FALLBACK_MSG()); return;
+      }
       if (d.expired || err.status === 404) {
         await backToCalendar(L('Se acabó el tiempo para apartar ese horario. Elige tu horario otra vez y paga enseguida.', 'The time to hold that slot ran out. Pick your time again and pay right away.'));
         return;
@@ -1243,10 +1268,11 @@
       }
       if (err.status && err.status < 500) {
         // Declined or refused: nothing was charged. She can try another card.
-        pending = null; payBusy(false); showPayError(err.message); return;
+        pending = null; setDoubt(false); payBusy(false); showPayError(err.message); return;
       }
       // No answer (connection, timeout, server): the charge may have gone through. The same card token is sent again on
-      // the next tap and Square returns the first result, so she is never charged twice.
+      // the next tap and Square returns the first result, so she is never charged twice. No hosted link meanwhile (inDoubt).
+      setDoubt(true);
       payBusy(false);
       showPayError(L(
         'No pudimos confirmar tu pago. Toca "Revisar mi pago": no se cobra dos veces. Si te llega un texto de confirmación, ya quedó.',
