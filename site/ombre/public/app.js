@@ -55,6 +55,38 @@
   const ARM = EXP_OBJ ? EXP_OBJ.arm : PARM;
   const tagArm = (a) => (PARM && !FORCED ? { ...(a || {}), landing: `${location.pathname}?${EXP_STR}=${PARM}` } : a);
 
+  // —— PostHog (config.js posthog: { key, host, domain }) ——
+  // Pageviews, clicks, session replay and one named event per step, so a drop-off on the booking or payment screen can be seen.
+  // Only on the studio's own domain (never previews or localhost). Nothing personal is sent: typed fields are masked, the
+  // name · phone line on the pay and call screens is masked, and the card fields live in Square's iframe (never recorded).
+  const PH = C.posthog && C.posthog.key && C.posthog.domain ? C.posthog : null;
+  const PH_ON = !!PH && (location.hostname === PH.domain || location.hostname.endsWith('.' + PH.domain));
+  if (PH_ON) {
+    try {
+      !function(t,e){var o,n,p,r;e.__SV||(window.posthog && window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}p||((p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",p.onerror=function(){p=null},(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r));var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="Zc Kc Xc Yc ih init Rh Ah Ih Eh Lh zu Ph Nh $h Uh Wh Vh Gh Qh Zh capture getExtension Fh dr Yh calculateEventProperties Kh register register_once register_for_session unregister unregister_for_session sd Th td getFeatureFlag getFeatureFlagPayload getFeatureFlagResult getAllFeatureFlags isFeatureEnabled reloadFeatureFlags updateFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSurveysLoaded onSessionId getSurveys getActiveMatchingSurveys onActiveMatchingSurveysChanged renderSurvey displaySurvey cancelPendingSurvey canRenderSurvey canRenderSurveyAsync rd identify setPersonProperties unsetPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset od shutdown setIdentity clearIdentity get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException addExceptionStep captureLog startExceptionAutocapture stopExceptionAutocapture loadToolbar get_property getSessionProperty ed Bh createPersonProfile setInternalOrTestUser nd oh sh opt_in_capturing opt_out_capturing rh has_opted_in_capturing has_opted_out_capturing get_explicit_consent_status is_capturing clear_opt_in_out_capturing qh debug Hu Os getPageViewId captureTraceFeedback captureTraceMetric wh".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+      window.posthog.init(PH.key, {
+        api_host: PH.host || 'https://us.i.posthog.com',
+        person_profiles: 'identified_only', // visitors stay anonymous
+        capture_pageview: true,
+        capture_pageleave: true,
+        autocapture: true,
+        enable_heatmaps: true,
+        session_recording: { maskAllInputs: true, maskTextSelector: '[data-ph-mask], #pay-sum p:last-child, #cf-phone' },
+        persistence: 'localStorage+cookie',
+      });
+      const q = new URLSearchParams(location.search);
+      const props = { studio: C.studio, funnel: C.funnel, page: location.pathname, lang: EN ? 'en' : 'es', vid: VID };
+      if (ARM) props.arm = ARM;
+      if (EXP_STR) props.exp = EXP_STR;
+      ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach((k) => { const v = q.get(k); if (v && !/[{}]/.test(v)) props[k] = v.slice(0, 200); });
+      window.posthog.register(props);
+    } catch {}
+  }
+  function ph(name, props) {
+    if (!PH_ON || !window.posthog || typeof window.posthog.capture !== 'function') return;
+    try { window.posthog.capture(name, props || {}); } catch {}
+  }
+
   const KEY = C.storageKey + (EN ? '_en' : '_es') + (ARM ? '_' + ARM : '');
   const LEAD_KEY = C.storageKey + '_lead'; // shared by the Spanish and English pages
   const REG = Number(C.regularPrice) > PRICE ? Number(C.regularPrice) : 0; // struck-through price ("normal")
@@ -219,6 +251,7 @@
     try {
       if (typeof window.fbq === 'function') window.fbq('track', name, { ...payload }, { eventID: eid });
     } catch {}
+    ph('meta_' + name, { event_id: eid });
   }
   function startPixel(am) {
     if (!pixelQueue) return;
@@ -485,6 +518,7 @@
   function show(requested) {
     const s = guard(requested);
     at = s;
+    ph('promo_step', s.startsWith('q:') ? { step: 'q', question: s.slice(2) } : { step: s });
     const prev = prevScreen(s);
     $('back').hidden = !prev;
     if (s === 'no') { setPane('no'); renderNoFit(); return undefined; }
@@ -898,12 +932,14 @@
         st.callMin = cal.min;
         st.win = null;
       }
+      ph('slot_chosen', { kind: 'call', window: !!cal.fallback });
       save();
       go('confirm');
     } else {
       if (cal.min == null) return;
       st.date = cal.date;
       st.min = cal.min;
+      ph('slot_chosen', { kind: 'procedure', date: cal.date });
       save();
       go('pay');
     }
@@ -1041,6 +1077,7 @@
       : L(`Pagar ${heldMoney()}`, `Pay ${heldMoney()}`);
   }
   function setPayMode(mode) {
+    if (mode !== payMode) ph('pay_mode', { mode });
     payMode = mode;
     paintBtn();
     $('pay-embed').hidden = mode === 'fallback' || mode === 'retry' || !EMB.built;
@@ -1154,6 +1191,7 @@
   }
 
   function showPayError(msg, info) {
+    if (msg) ph('pay_error', { message: String(msg).slice(0, 200), info: !!info, mode: payMode });
     const el = $('pay-err');
     el.textContent = msg || '';
     el.classList.toggle('info', !!info);
@@ -1366,6 +1404,7 @@
     setTimeout(tick, every);
   }
   function finishPaid(thanksUrl) {
+    ph('pay_success', {});
     confirmRun++;
     paidDone = true;
     st.hold = null;
@@ -1665,7 +1704,11 @@
     s.append(check, node('h2', 'ty-title', call
       ? L('¡Listo, tu llamada quedó confirmada!', 'Done, your call is confirmed!')
       : L('¡Listo, tu cita quedó confirmada!', 'Done, your appointment is confirmed!')));
-    if (b.firstName) s.append(node('p', 'ty-lead', call ? L(`${b.firstName}, hablamos pronto.`, `${b.firstName}, talk soon.`) : L(`${b.firstName}, te esperamos.`, `${b.firstName}, see you soon.`)));
+    if (b.firstName) {
+      const hello = node('p', 'ty-lead', call ? L(`${b.firstName}, hablamos pronto.`, `${b.firstName}, talk soon.`) : L(`${b.firstName}, te esperamos.`, `${b.firstName}, see you soon.`));
+      hello.setAttribute('data-ph-mask', ''); // her name stays out of the session replay
+      s.append(hello);
+    }
 
     const card = node('dl', 'ty-card');
     const row = (k, v) => { const d = node('div'); const dd = node('dd'); dd.append(v); d.append(node('dt', null, k), dd); card.append(d); };
