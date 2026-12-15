@@ -208,10 +208,76 @@
   const allAnswered = () => activeQs().every((q) => st.a[q.id] != null);
   const firstOpenQ = () => activeQs().find((q) => st.a[q.id] == null);
 
+  // —— Meta Pixel ——
+  // A page opened from her own link (win-back ?oferta=, or back from paying) holds the first event until the server has
+  // matched the link (index.html sets PIXEL_WAIT): her first ad click cookie goes back and the pixel gets her hashed details.
+  let pixelQueue = window.PIXEL_WAIT ? [] : null;
+  let pixelMatched = false;
   function track(name, payload, eid) {
+    if (pixelQueue) { pixelQueue.push([name, payload, eid]); return; }
     try {
       if (typeof window.fbq === 'function') window.fbq('track', name, { ...payload }, { eventID: eid });
     } catch {}
+  }
+  function startPixel(am) {
+    if (!pixelQueue) return;
+    const queued = pixelQueue;
+    pixelQueue = null;
+    try {
+      if (am) { window.fbq('init', window.PIXEL_WAIT, am); pixelMatched = true; }
+      else window.fbq('init', window.PIXEL_WAIT);
+      window.fbq('track', 'PageView');
+    } catch {}
+    queued.forEach((e) => track(...e));
+  }
+  // Advanced matching for the pixel that is already on the page, once: fbq takes user data on a second init of the same id.
+  function matchPixel(am) {
+    if (pixelMatched || pixelQueue || !C.pixelId || !am || !Object.keys(am).length) return;
+    try {
+      if (typeof window.fbq === 'function') { window.fbq('init', C.pixelId, am); pixelMatched = true; }
+    } catch {}
+  }
+  // What she typed, in Meta's format (the pixel hashes it). externalId is the server's hashed lead id.
+  function contactMatching(externalId) {
+    const clean = (s) => (s || '').toLowerCase().normalize('NFC').replace(/[^\p{L}]/gu, '');
+    const words = String(st.name || '').trim().split(/\s+/);
+    const digits = String(st.phone || '').replace(/\D/g, '').slice(-10);
+    const am = {};
+    const em = String(st.email || '').trim().toLowerCase();
+    if (em) am.em = em;
+    if (digits.length === 10) am.ph = '1' + digits;
+    if (clean(words[0])) am.fn = clean(words[0]);
+    if (words.length > 1 && clean(words[words.length - 1])) am.ln = clean(words[words.length - 1]);
+    if (externalId) am.external_id = externalId;
+    return am;
+  }
+  function restoreFbc(fbc) {
+    if (!/^fb\.\d\.\d+\.[^;,\s]+$/.test(fbc || '') || cookie('_fbc')) return;
+    try { document.cookie = '_fbc=' + fbc + '; Max-Age=7776000; Path=/; SameSite=Lax; Secure'; } catch {}
+  }
+  async function matchFromLink() {
+    if (!pixelQueue) return;
+    const paid = URL_Q.get('gracias') === '1' && URL_Q.get('p');
+    const timer = setTimeout(() => startPixel(), 3000); // the events never wait longer than this
+    try {
+      const m = await api('/meta/match', paid ? { token: paid } : { oferta: OFFER_TOKEN });
+      restoreFbc(m.fbc);
+      if (pixelQueue) startPixel(m.am);
+      else matchPixel(m.am);
+    } catch {
+      startPixel();
+    }
+    clearTimeout(timer);
+  }
+  // Schedule when her time is held. Picking another time before paying is the same booking: one a day.
+  function trackSchedule(appointmentId) {
+    if (!appointmentId) return;
+    const k = C.eventPrefix + 'held';
+    try {
+      if (Date.now() - Number(localStorage.getItem(k) || 0) < 864e5) return;
+      localStorage.setItem(k, String(Date.now()));
+    } catch {}
+    track('Schedule', { content_name: SERVICE }, 'schedule-' + appointmentId);
   }
   function eventId(kind) {
     return C.eventPrefix + kind + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
@@ -257,7 +323,7 @@
     const p = new URLSearchParams(location.search);
     let a = {};
     try { a = JSON.parse(sessionStorage.getItem(KEY + '_attr') || '{}') || {}; } catch { a = {}; }
-    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid'].forEach((k) => {
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid', 'ad_id', 'adset_id', 'campaign_id'].forEach((k) => {
       const v = p.get(k);
       if (v) a[k] = v.slice(0, 300);
     });
@@ -304,6 +370,8 @@
     return data;
   }
 
+  matchFromLink();
+
   function contactBody(overrides = {}) {
     return {
       studio: C.studio,
@@ -339,7 +407,9 @@
     const phone = st.phone.replace(/\D/g, '').slice(-10);
     const lead = readLeads()[phone] || (leads[phone] = { eid: eventId('ld'), tracked: false });
     saveLeads(); // before sending, so a retry on either page reuses the id
-    await api('/funnel/lead', { ...contactBody(), eventId: lead.eid });
+    // sid: the server answers with her hashed lead id and names Schedule events after the appointment.
+    const res = await api('/funnel/lead', { ...contactBody(), eventId: lead.eid, sid: true });
+    matchPixel(contactMatching(res && res.xid));
     if (!lead.tracked) {
       track('Lead', { content_name: SERVICE, ...(PARM && !FORCED ? { content_category: `${EXP_STR}:${PARM}` } : {}) }, lead.eid);
       lead.tracked = true;
@@ -1102,12 +1172,14 @@
     const eid = eventId('ic');
     // Her earlier unpaid hold (another time, other contact details) is released by the server when this one is made.
     // ownThanks: this page shows its own confirmation, so Square's page may send her back here.
-    const r = await api('/funnel/book', { ...contactBody(), type: 'procedure', date: st.date, min: st.min, eventId: eid, ownThanks: true, ...(OFFER_TOKEN ? { oferta: OFFER_TOKEN } : {}) });
+    const r = await api('/funnel/book', { ...contactBody(), type: 'procedure', date: st.date, min: st.min, eventId: eid, ownThanks: true, sid: true, ...(OFFER_TOKEN ? { oferta: OFFER_TOKEN } : {}) });
     if (!r.checkoutUrl) {
       if (r.thanksUrl) { window.location.assign(r.thanksUrl); return 'redirected'; }
       throw new Error(L('No se pudo abrir el pago.', 'Could not open payment.'));
     }
+    matchPixel(contactMatching()); // a reload skips the form: still matched
     track('InitiateCheckout', { content_name: SERVICE, currency: 'USD', value: r.square && r.square.amountCents > 0 ? r.square.amountCents / 100 : DEPOSIT }, eid);
+    trackSchedule(r.appointmentId);
     st.hold = { date: st.date, min: st.min, who: who(), oferta: OFFER_TOKEN, at: Date.now(), checkoutUrl: r.checkoutUrl, square: r.square || null, appointmentId: r.appointmentId || '' };
     save();
     // The server decides: a link that ran out, was used or belongs to another number books at the normal price.
@@ -1390,8 +1462,9 @@
     try {
       if (slot) {
         const eid = eventId('sc');
-        const r = await api('/funnel/book', { ...contactBody(), type: 'consult_phone', date: st.callDate, min: st.callMin, eventId: eid });
-        track('Schedule', { content_name: SERVICE }, eid);
+        const r = await api('/funnel/book', { ...contactBody(), type: 'consult_phone', date: st.callDate, min: st.callMin, eventId: eid, sid: true });
+        matchPixel(contactMatching());
+        track('Schedule', { content_name: SERVICE }, r.appointmentId ? 'schedule-' + r.appointmentId : eid);
         if (r.viewToken && r.appointmentId) proof = { appointmentId: r.appointmentId, viewToken: r.viewToken };
         try { caller = new URL(r.thanksUrl).searchParams.get('c') || ''; } catch {}
       } else {
@@ -1674,14 +1747,13 @@
     try { localStorage.removeItem(OFFER_KEY); } catch {}
     const b = r.booking;
     const paid = (typeof r.amountCents === 'number' ? r.amountCents : DEPOSIT * 100) / 100;
-    // Meta, once per payment on this device (the server's Purchase uses the same id): same events as the app's page.
+    // Meta, once per payment on this device (the server's Purchase uses the same id). Her Schedule went when the time was held.
     const key = C.eventPrefix + 'px_' + p;
     let first = true;
     try { if (localStorage.getItem(key)) first = false; else localStorage.setItem(key, '1'); } catch {}
     if (first) {
       const name = (b && b.funnelName) || SERVICE;
       track('Purchase', { value: paid, currency: 'USD', content_name: name, ...(r.offerArm ? { offer_arm: r.offerArm } : {}) }, `pay-${p}`);
-      track('Schedule', { content_name: name }, `sch-pay-${p}`);
     }
     if (b) renderThanks(a, b, st.sms === true);
     else tyMessage(L('¡Listo, tu cita quedó confirmada!', 'Done, your appointment is confirmed!'), L(`Recibimos tu depósito de ${moneyF(paid)}. Te escribimos con los detalles.`, `We got your ${moneyF(paid)} deposit. We’ll send you the details.`));

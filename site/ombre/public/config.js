@@ -6,6 +6,7 @@ window.STUDIO = {
   tzLabel: "PT", // shown after the call time
   storageKey: "yoly_ombre_v8",
   eventPrefix: "yb_", // Meta event ids
+  pixelId: '1642823290759521', // the same Meta Pixel as index.html (advanced matching)
   name: "Yoly Brow Studio",
   artist: "Yoly",
   setter: "Sol", // who makes the free call

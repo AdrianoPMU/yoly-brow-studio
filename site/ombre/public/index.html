@@ -22,7 +22,7 @@
   if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
   t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s);
 })(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
-fbq('init','1642823290759521');fbq('track','PageView');
+if(/[?&](oferta|gracias)=/.test(location.search))window.PIXEL_WAIT='1642823290759521';else{fbq('init','1642823290759521');fbq('track','PageView');}
 </script>
 </head>
 <body>
@@ -165,7 +165,7 @@ fbq('init','1642823290759521');fbq('track','PageView');
   <p class="copy">© 2026 Yoly Brow Studio.<br>All Rights Reserved.</p>
 </footer>
 
-<script src="config.js?v=20261216" defer></script>
-<script src="app.js?v=20261217" defer></script>
+<script src="config.js?v=20261218" defer></script>
+<script src="app.js?v=20261218" defer></script>
 </body>
 </html>
