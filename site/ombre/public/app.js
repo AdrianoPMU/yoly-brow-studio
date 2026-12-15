@@ -963,7 +963,8 @@
     const cs = getComputedStyle(document.documentElement);
     const v = (n, d) => cs.getPropertyValue(n).trim() || d;
     const ink = v('--ink', '#111'), line = v('--line', '#D9D2C8'), rose = v('--rose', '#9E6356'), muted = v('--muted', '#4A4A4A');
-    const font = v('--sans', 'Inter, Helvetica, Arial, sans-serif');
+    // Square's card iframe only takes web-safe font names (no Inter, no quoted names), or attach() throws InvalidStylesError.
+    const font = 'Helvetica, Arial, sans-serif';
     return {
       '.input-container': { borderColor: line, borderRadius: '8px' },
       '.input-container.is-focus': { borderColor: rose },
