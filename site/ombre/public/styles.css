@@ -984,3 +984,13 @@ a.cta-submit { text-decoration: none; text-align: center; }
 .pay-or::before, .pay-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .pay-card { min-height: 96px; margin-top: 8px; }
 #pay-err.info { color: var(--ink); font-weight: 600; }
+
+/* Trust signals under the pay button */
+.pay-trust { margin: 14px 0 4px; padding: 12px 14px; border: 1px solid var(--line, #D9D2C8); border-radius: 12px; background: #fff; }
+.pay-trust .trust-row { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 6px; font-size: 14px; line-height: 1.4; color: var(--muted, #4A4A4A); }
+.pay-trust .trust-row b { color: var(--ink, #111); font-weight: 600; }
+.pay-trust .trust-ic { flex: 0 0 18px; text-align: center; }
+.pay-trust .trust-stars { color: #E0A100; letter-spacing: -1px; font-size: 12px; flex-basis: auto; }
+.pay-trust .trust-row:has(.trust-stars) .trust-ic { flex-basis: auto; }
+.pay-trust .trust-cards { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+.pay-trust .trust-cards span { font-size: 11px; font-weight: 700; letter-spacing: .3px; color: var(--ink, #111); border: 1px solid var(--line, #D9D2C8); border-radius: 5px; padding: 3px 7px; background: #FAF8F5; }

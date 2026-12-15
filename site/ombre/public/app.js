@@ -906,6 +906,26 @@
   }
   mountPayShell();
 
+  // Trust signals under the pay button (like the competitor's "Secure, encrypted checkout · Rated 5.0"). Only true claims:
+  // the page is HTTPS, card data goes straight into Square's encrypted fields (we only get a token), the server checks the
+  // payment with Square before confirming, and the rating line is copied from this page's own Google line when it has one.
+  function mountTrust() {
+    const box = document.createElement('div');
+    box.className = 'pay-trust';
+    const rate = document.querySelector('.v8-rate');
+    const rateTxt = rate ? rate.textContent.replace(/★/g, '').trim() : '';
+    const row = (icon, txt) => '<p class="trust-row"><span class="trust-ic" aria-hidden="true">' + icon + '</span><span>' + txt + '</span></p>';
+    box.innerHTML =
+      row('🔒', L('<b>Pago seguro y encriptado (SSL)</b>, procesado por Square', '<b>Secure, encrypted checkout (SSL)</b>, processed by Square')) +
+      row('✓', L('<b>Pago verificado al instante</b>: tu cita queda confirmada', '<b>Payment verified instantly</b>: your appointment is confirmed')) +
+      row('🛡️', L('Nunca vemos ni guardamos los datos de tu tarjeta', 'We never see or store your card details')) +
+      (rateTxt ? row('<span class="trust-stars">★★★★★</span>', rateTxt) : '') +
+      '<p class="trust-cards" aria-label="' + L('Tarjetas aceptadas', 'Cards accepted') + '"><span>VISA</span><span>Mastercard</span><span>AMEX</span><span>Discover</span></p>';
+    const btn = $('pay-btn');
+    btn.parentNode.insertBefore(box, btn.nextSibling);
+  }
+  mountTrust();
+
   // One place paints the button, so a token that arrives mid-charge (Cash App) or a late "ready" can never re-enable it.
   function paintBtn() {
     const btn = $('pay-btn');
