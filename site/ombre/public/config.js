@@ -13,7 +13,9 @@ window.STUDIO = {
   address: "Monterey, CA",
   place: { es: "Monterey, CA", en: "Monterey, CA" }, // (kept for reference; v8 asks "is the studio close?" with the address)
   regularPrice: 550, // the struck-through "normal" price; the discount shown is regularPrice - price
-  aftercareKit: true, // quiz question "free aftercare kit?". The artist must confirm she really gives one; set false to hide it
+  discountLabel: 150, // headline discount, rounded DOWN from regularPrice - price (the struck price and the real price stay exact)
+  // TODO before deploy: confirm with Yoly she gives the free aftercare kit (set aftercareKit to false to hide the question)
+  aftercareKit: true,
   areas: ['cejas'], // services the studio does: cejas, delineado, labios. One area = the question is skipped
   instagram: "yolybrowstudio", // handle, no @
   price: 397,

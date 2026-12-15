@@ -9,7 +9,7 @@
  * deposit: 0 in config.js = call-only studio (no card connected): the calendar is the free call's calendar, never a payment.
  * Visible old pigment = call first. Pregnant or nursing = stop (the server also checks that exact question).
  * Split tests: exp.js sets C.exp (object, apertura_v1: arm A = call only, arm B/C = this flow);
- * C.exp = 'preguntas_v1' (string, Jami) = arm A full quiz · arm B short quiz (no age, near or seriousness question).
+ * C.exp = 'preguntas_v2' (string, Jami) = arm A full quiz · arm B short quiz (no age, near or seriousness question).
  * <html data-thanks="gracias/">: after a call is booked or requested she goes to that confirmation page.
  */
 (() => {
@@ -27,7 +27,7 @@
 
   // —— Split tests ——
   const EXP_OBJ = C.exp && typeof C.exp === 'object' ? C.exp : null; // exp.js: apertura_v1
-  const EXP_STR = C.exp === 'preguntas_v1' ? C.exp : null;
+  const EXP_STR = C.exp === 'preguntas_v2' ? C.exp : null;
   const CALL_ONLY = !(DEPOSIT > 0) || (!!EXP_OBJ && EXP_OBJ.arm === 'A');
   function hash32(str) {
     let h = 0x811c9dc5;
@@ -45,8 +45,8 @@
       return v;
     } catch { return fresh(); }
   })();
-  // preguntas_v1: ?v=preguntas_v1:B forces a version for QA and is never tagged on the lead.
-  const FORCED = (/(?:^|,)preguntas_v1:([AB])(?:,|$)/.exec(new URLSearchParams(location.search).get('v') || '') || [])[1] || null;
+  // preguntas_v2: ?v=preguntas_v2:B forces a version for QA and is never tagged on the lead.
+  const FORCED = (/(?:^|,)preguntas_v2:([AB])(?:,|$)/.exec(new URLSearchParams(location.search).get('v') || '') || [])[1] || null;
   const PARM = EXP_STR && !CALL_ONLY ? FORCED || ['A', 'B'][hash32(`${VID}:${EXP_STR}`) % 2] : null;
   const SKIP = PARM === 'B' ? ['age', 'near', 'serious'] : []; // questions the short version never asks
   if (PARM) document.documentElement.dataset.arm = PARM;
@@ -57,7 +57,8 @@
   const LEAD_KEY = C.storageKey + '_lead'; // shared by the Spanish and English pages
   const BALANCE = PRICE - DEPOSIT;
   const REG = Number(C.regularPrice) > PRICE ? Number(C.regularPrice) : 0; // struck-through price ("normal")
-  const DISC = REG ? REG - PRICE : 0;
+  // Headline discount, rounded DOWN (config discountLabel); falls back to the real difference rounded down to $50
+  const DISC = REG ? (Number(C.discountLabel) > 0 ? Number(C.discountLabel) : Math.floor((REG - PRICE) / 50) * 50) : 0;
   const SELF = SETTER === ARTIST; // she makes her own calls
   const TZ_LABEL = C.tzLabel || 'ET';
   const PRICE_NAME = L(C.priceName.es, C.priceName.en);
@@ -122,10 +123,10 @@
     },
     {
       id: 'serious', es: '', en: '',
-      o: () => [{ t: T('0-2', '0-2') }, { t: T('3-6', '3-6') }, { t: T('7-9', '7-9') }, { t: T('10, ¡lo quiero ya!', '10, I want it now!') }],
+      o: () => [{ t: T('1-2', '1-2') }, { t: T('3-6', '3-6') }, { t: T('7-9', '7-9') }, { t: T('10, ¡lo quiero ya!', '10, I want it now!') }],
     },
     {
-      id: 'kit', es: '¿Quieres un KIT DE CUIDADO GRATIS?', en: 'Would you like a FREE AFTERCARE KIT?',
+      id: 'kit', es: '¿Quieres un kit de cuidados gratis?', en: 'Would you like a free aftercare kit?',
       when: () => C.aftercareKit === true,
       o: () => [{ t: T('Sí', 'Yes') }, { t: T('No', 'No') }],
     },
@@ -179,7 +180,7 @@
     }
     if (callPath() && !hasCallSlot() && st.win != null) add('Horario preferido', WINDOWS_ES[st.win]);
     if (isActive('area')) add(QS[0].es, opt('area'));
-    if (isActive('kit')) add('¿Quiere un kit de cuidado gratis?', opt('kit'));
+    if (isActive('kit')) add('¿Quiere un kit de cuidados gratis?', opt('kit'));
     if (isActive('serious')) add(`Del 1 al 10, ¿qué tan en serio quiere hacerse ${areaDef().obj.es}?`, opt('serious'));
     if (isActive('age')) add('Grupo de edad', opt('age'));
     return out.slice(0, 6);
@@ -215,20 +216,28 @@
 
   async function api(path, body) {
     let r;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), Number(C.apiTimeoutMs) || 15000);
     try {
       r = await fetch(API + path, {
+        signal: ctl.signal,
         method: body ? 'POST' : 'GET',
         headers: body ? { 'content-type': 'application/json', accept: 'application/json' } : { accept: 'application/json' },
         body: body ? JSON.stringify(body) : undefined,
         cache: 'no-store',
       });
     } catch {
-      throw new Error(L('No hay conexión. Intenta de nuevo.', 'No connection. Try again.'));
+      const err = new Error(L('No hay conexión. Intenta de nuevo.', 'No connection. Try again.'));
+      err.soft = true; // network error or timeout
+      throw err;
+    } finally {
+      clearTimeout(timer);
     }
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
       const err = new Error(data.error || L('Algo falló. Intenta de nuevo.', 'Something went wrong. Try again.'));
       err.taken = !!data.taken;
+      err.soft = r.status >= 500; // server trouble: not her fault, let her through
       throw err;
     }
     return data;
@@ -420,7 +429,12 @@
     [...$('q-opts').children].forEach((x) => x.classList.toggle('on', x === b));
     setTimeout(() => {
       if (at !== 'q:' + id) return;
-      if (notFit()) { go('no'); return; }
+      if (notFit()) {
+        // Already saved as a lead, then changed pregnancy to Sí: tell the CRM (same "not ready" answers as the notify form)
+        if (st.leadSaved && notFit() === 'salud') api('/funnel/lead', contactBody({ answers: notReadyAnswers() })).catch(() => {});
+        go('no');
+        return;
+      }
       const list = activeQs();
       const next = list[list.findIndex((x) => x.id === id) + 1];
       go(next ? 'q:' + next.id : 'contact');
@@ -452,7 +466,14 @@
       save();
       if (at === 'contact') go('book');
     } catch (err) {
-      $('c-err').textContent = err.message;
+      if (err.soft) {
+        // Network error, timeout or 5xx: don't lose her. /funnel/book saves her lead too (upsert), so she goes on to the calendar.
+        st.leadSaved = true;
+        save();
+        if (at === 'contact') go('book');
+      } else {
+        $('c-err').textContent = err.message; // 4xx (bad phone, etc.): she fixes it
+      }
     } finally {
       btn.disabled = false;
       btn.classList.remove('busy');
@@ -543,7 +564,7 @@
   const money = (n) => '$' + n;
 
   function renderPriceCard() {
-    $('pc-title').textContent = DISC ? L(`Reserva hoy y ahorra ${money(DISC)}`, `Book today and save ${money(DISC)}`) : L('Reserva hoy', 'Book today');
+    $('pc-title').textContent = DISC ? L(`Reserva y ahorra ${money(DISC)}`, `Book and save ${money(DISC)}`) : L('Reserva hoy', 'Book today');
     $('pc-sub').textContent = L(`Tu precio para ${areaDef().noun.es}`, `Your price for ${areaDef().noun.en}`);
     $('pc-was').textContent = REG ? money(REG) : '';
     $('pc-was').hidden = !REG;
@@ -564,8 +585,8 @@
     const note = $('bk-review');
     note.hidden = !oldPigment();
     note.textContent = CALL_ONLY
-      ? L(`Mencionaste cejas previas. En la llamada ${SETTER} revisa tu caso antes de darte cita.`, `You mentioned prior brows. ${SETTER} will review your case on the call before booking your visit.`)
-      : L(`Mencionaste cejas previas. ${SETTER} te llama primero para revisar tu caso antes de cobrar depósito.`, `You mentioned prior brows. ${SETTER} will call to review your case and photos first, so we don’t take a deposit until it’s confirmed.`);
+      ? L(`Nos dijiste que ya tienes pigmento en las cejas. En la llamada ${SETTER} revisa tu caso antes de darte cita.`, `You told us you already have pigment in your brows. ${SETTER} will review your case on the call before booking your visit.`)
+      : L(`Nos dijiste que ya tienes pigmento en las cejas. ${SETTER} te llama primero para revisar tu caso antes de cobrar depósito.`, `You told us you already have pigment in your brows. ${SETTER} will call to review your case and photos first, so we don’t take a deposit until it’s confirmed.`);
     // "Prefer a call?" shows on the deposit side; "ready to book?" on the call side (never when she has to talk first)
     $('to-call').hidden = call || CALL_ONLY || !!st.call;
     $('to-call').textContent = L(`¿Prefieres hablar primero con ${SETTER}? Agendar llamada gratis →`, `Prefer to talk with ${SETTER} first? Book a free call →`);
@@ -598,13 +619,23 @@
     $('cal-grid').innerHTML = cells;
     $('slots').innerHTML = day ? day.slots.map((mn) =>
       '<button type="button" class="slot' + (cal.min === mn ? ' on' : '') + '" data-min="' + mn + '">' + fmtMin(mn) + '</button>').join('') : '';
-    // Real number of open times that day (from the API), only when it is 3 or fewer
+    // Procedure calendar only (never the free-call calendar). N = real open times that day from the API.
+    // "Almost full" only when N <= 3 AND some other returned day has more open times (so something that day is really taken);
+    // otherwise a neutral, true count.
     const n = day ? day.slots.length : 0;
+    const most = Math.max(0, ...cal.days.map((d) => d.slots.length));
     const sc = $('scarcity');
-    sc.hidden = !(n > 0 && n <= 3);
-    sc.textContent = sc.hidden ? '' : n === 1
-      ? L('🔥 Este día está casi lleno, queda 1 espacio', '🔥 This day is almost full, 1 opening left')
-      : L(`🔥 Este día está casi lleno, quedan ${n} espacios`, `🔥 This day is almost full, ${n} openings left`);
+    sc.hidden = !(cal.mode === 'proc' && n > 0 && n <= 3);
+    if (sc.hidden) sc.textContent = '';
+    else if (n < most) {
+      sc.textContent = n === 1
+        ? L('🔥 Este día está casi lleno, queda 1 espacio', '🔥 This day is almost full, 1 opening left')
+        : L(`🔥 Este día está casi lleno, quedan ${n} espacios`, `🔥 This day is almost full, ${n} openings left`);
+    } else {
+      sc.textContent = n === 1
+        ? L('Queda 1 espacio este día', '1 opening left this day')
+        : L(`Quedan ${n} espacios este día`, `${n} openings left this day`);
+    }
     $('bk-next').disabled = cal.min == null;
   }
 
