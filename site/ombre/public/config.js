@@ -6,6 +6,7 @@ window.STUDIO = {
   tzLabel: "PT", // shown after the call time
   storageKey: "yoly_ombre_v8",
   eventPrefix: "yb_", // Meta event ids
+  pixelId: '1642823290759521', // the same Meta Pixel as index.html (advanced matching)
   // PostHog: agency project (public key), filtered by studio. Loads only on this domain. Remove to turn it off.
   posthog: { key: "phc_n6wfUGPbL7gk6LDuLU2bf7qsKUQoaE9cH3zajfJhUxic", host: "https://us.i.posthog.com", domain: "yolybrowstudio.com" },
   name: "Yoly Brow Studio",
