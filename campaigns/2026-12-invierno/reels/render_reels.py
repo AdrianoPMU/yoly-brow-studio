@@ -92,6 +92,8 @@ DIGITS = {"550": "quinientos cincuenta", "397": "trescientos noventa y siete", "
 ASR_EQUIV = {"yoli": "yoly", "jolly": "yoly", "joli": "yoly", "sombre": "ombre", "hombre": "ombre", "laik": "like", "brau": "brow"}
 
 # ---------------------------------------------------------------- edit plans
+# Every work image/clip in reels 2 and 3 comes from reel 1's set (owner, 2026-12-04: "same images in all three"):
+#   result-4.mp4, diseno.jpg, antes-despues-ombre-1-antes.jpg, antes-despues-ombre-1-despues.jpg.
 # Each clip: list of (anchor_word_index, visual). Visual dict keys:
 #   kind: presenter | video | video_card | still | photo(full-bleed with push-in)
 #   src / start / card / cap (top|low|none) / chip (small label low-left)
@@ -119,10 +121,10 @@ ADS = {
         "clips": ["2A", "2B", "2C"],
         "plan": {
             "2A": [(0, {"kind": "presenter"}),
-                   (8, {"kind": "video", "src": "result-2.mp4", "start": 0.0}),
+                   (8, {"kind": "video", "src": "result-4.mp4", "start": 0.0}),
                    (15, {"kind": "presenter"})],
-            "2B": [(0, {"kind": "still", "card": "gift_result_a"}),
-                   (5, {"kind": "video", "src": "reaccion.mp4", "start": 1.0, "chip": "Su reacción al verse · Clienta real"}),
+            "2B": [(0, {"kind": "still", "card": "ba1_before"}),
+                   (5, {"kind": "still", "card": "ba1_after"}),
                    (11, {"kind": "presenter"}),
                    (15, {"kind": "still", "card": "gift_certificate"})],
             "2C": [(0, {"kind": "presenter"}),
@@ -141,7 +143,7 @@ ADS = {
                    (10, {"kind": "presenter"}),
                    (13, {"kind": "still", "card": "gv_result_a"})],
             "3B": [(0, {"kind": "presenter"})],
-            "3C": [(0, {"kind": "video", "src": "result-3.mp4", "start": 0.0}),
+            "3C": [(0, {"kind": "video", "src": "result-4.mp4", "start": 0.0}),
                    (9, {"kind": "still", "card": "end_giveaway"})],
         },
         "poster_card": "end_giveaway",
@@ -157,7 +159,7 @@ ADS = {
                    (10, {"kind": "presenter"}),
                    (13, {"kind": "still", "card": "gv_result_a"})],
             "3D": [(0, {"kind": "presenter"})],
-            "3E": [(0, {"kind": "video", "src": "result-3.mp4", "start": 0.0}),
+            "3E": [(0, {"kind": "video", "src": "result-4.mp4", "start": 0.0}),
                    (6, {"kind": "still", "card": "end_giveaway_ad"})],
         },
         "poster_card": "end_giveaway_ad",
@@ -288,7 +290,7 @@ def certificate_card() -> str:
 
 
 GV_CSS = OFFER_CSS + """
-.card{padding:26px 42px;top:540px;height:680px}
+.card{padding:26px 42px;top:540px;height:700px}
 .prize{margin-top:12px;display:flex;gap:14px;justify-content:center}
 .prize img{width:250px;height:100px;object-fit:cover;border-radius:18px;border:2px solid var(--line)}
 .cta{display:inline-block;margin-top:10px;background:var(--ink);color:var(--cream);border-radius:999px;padding:10px 26px;font-size:25px;font-weight:800}
@@ -300,16 +302,17 @@ GV_CSS = OFFER_CSS + """
 .voucher-bar{display:inline-block;margin-top:14px;background:var(--soft);border-radius:999px;padding:8px 22px;font-size:22px;font-weight:800;color:var(--ink)}
 .fine{margin-top:10px;font-size:21px;font-weight:700;color:var(--primary)}
 .disc{margin-top:8px;font-size:18px;line-height:1.25;font-weight:600;color:var(--muted)}
-.foot{position:absolute;left:32px;right:32px;bottom:18px;font-size:16px;line-height:1.2;color:var(--muted)}
+.foot{margin-top:6px;font-size:16px;line-height:1.2;color:var(--muted)}
 """
 
-PRIZE_IMGS = ("antes-despues-ombre-1-despues.jpg", "resultado-4.jpg")
+# Both thumbnails come from reel 1's set (client liked it): ba1 "después" photo + a still of the "después" half of result-4.mp4.
+PRIZE_IMGS = ("antes-despues-ombre-1-despues.jpg", "result-4-despues.jpg")
 
 
 def _prize() -> str:
     a, b = (img_uri(x) for x in PRIZE_IMGS)
     return (f'<div class="prize"><img src="{a}" style="object-position:50% 45%">'
-            f'<img src="{b}" style="object-position:50% 38%"></div>')
+            f'<img src="{b}" style="object-position:50% 15%"></div>')
 
 
 def giveaway_end_card() -> str:
@@ -373,7 +376,6 @@ def build_cards() -> dict[str, str]:
         "design_mirror": photo_card("diseno.jpg", "Paso 1", "Diseño a tu medida", "Antes de empezar", "50% 30%"),
         "ba1_before": photo_card("antes-despues-ombre-1-antes.jpg", "Antes", "Cejas Ombré Powder", real, "50% 50%"),
         "ba1_after": photo_card("antes-despues-ombre-1-despues.jpg", "Después", "Cejas Ombré Powder", real, "50% 50%", True),
-        "gift_result_a": photo_card("resultado-4.jpg", "Trabajo real", "Cejas Ombré Powder", "Acabado suave y natural", "50% 35%", True),
         "gv_result_a": photo_card("antes-despues-ombre-1-despues.jpg", "Trabajo real", "Cejas Ombré Powder", "Valor $550 · Gratis", "50% 50%", True),
         "offer_winter_a": offer_card("Invierno · Solo 15 cupos", "Cejas <em>Ombré Powder</em>", False,
                                      "Ahorras $153", ["Solo 15 cupos de invierno", "Llamada gratis de 15 min con Yoly"],

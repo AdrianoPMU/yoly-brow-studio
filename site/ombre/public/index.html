@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="es" data-mode="live">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="index, follow">
+<title>Cejas Ombré · Yoly Brow Studio · Monterey, CA</title>
+<meta name="description" content="Reclama $150 de descuento en cejas ombré powder con Yoly en Monterey, CA. Llena el quiz de 30 segundos, elige tu horario y aparta.">
+<meta name="theme-color" content="#FBF6F3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css?v=20261215">
+<link rel="stylesheet" href="theme.css?v=20261215">
+
+<script>
+(function(f,b,e,v,n,t,s){
+  // Meta Pixel only on the studio's own domain, never on previews or localhost.
+  if(!/(^|\.)yolybrowstudio\.com$/i.test(location.hostname)){f.fbq=function(){};return;}
+  if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+  if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+  t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s);
+})(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init','1642823290759521');fbq('track','PageView');
+</script>
+</head>
+<body>
+<div class="v8-top"><span aria-hidden="true">📍</span> Monterey, CA</div>
+
+<main class="v8" id="top">
+  <header class="v8-head" id="head">
+    <div class="v8-face"><img src="img/face.jpg" alt="Yoly"></div>
+    <p class="v8-who"><b>Yoly</b> · Certificada en Microblading y Powder Brows</p>
+    
+    <h1 data-fill="hero">¡Felicidades, reclamaste $150 de descuento en cejas Ombré!</h1>
+    <p class="h2">Llena el quiz para ver si calificas<small>(30 segundos)</small></p>
+  </header>
+
+  <div class="pwrap" id="pwrap"><i id="pfill"></i><b id="plabel"></b></div>
+
+  <!-- 1 question per screen (app.js fills it in) -->
+  <section class="screen" id="s-q" hidden>
+    <h2 class="q-title" id="q-title"></h2>
+    <div class="opts" id="q-opts"></div>
+  </section>
+
+  <!-- name, phone, email: sent as a lead right here, before the calendar -->
+  <section class="screen contact" id="s-contact" hidden>
+    <h2>¡Calificas! ¿A dónde enviamos tu confirmación?</h2>
+    <form id="cform" novalidate>
+      <label class="lbl" for="c-name">Nombre completo</label>
+      <input id="c-name" name="name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" placeholder="Tu nombre" required>
+      <label class="lbl" for="c-phone">Celular</label>
+      <div class="tel"><span class="cc" aria-hidden="true">+1</span><input id="c-phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(555) 555-0123" name="phone" enterkeyhint="next" required></div>
+      <label class="lbl" for="c-email">Email</label>
+      <input id="c-email" name="email" type="email" autocomplete="email" enterkeyhint="go" placeholder="tu@email.com" required>
+      <label class="consent"><input id="c-sms" type="checkbox" autocomplete="off"><span>Acepto recibir mensajes de texto de Yoly Brow Studio sobre mis citas y llamadas, incluso automatizados. La frecuencia varía. Pueden aplicar tarifas de mensajes y datos. Responde STOP para cancelar o HELP para ayuda. No es condición de compra. <a href="privacy/" target="_blank" rel="noopener">Política de privacidad</a></span></label>
+      <p class="err" id="c-err" role="alert" aria-live="polite"></p>
+      <button class="cbtn" type="submit" id="c-next">Ver mis horarios disponibles<small>Siguiente: elige tu cita</small></button>
+    </form>
+  </section>
+
+  <!-- booking screen -->
+  <div id="s-book" hidden>
+    <section class="screen">
+      <div class="pricecard"><div><b id="pc-title"></b><span id="pc-sub"></span></div><div class="pc-price"><s id="pc-was"></s><strong id="pc-now"></strong></div></div>
+      <p class="pc-note" id="pc-note"></p>
+      <h2 class="bk-h" id="bk-title"></h2>
+      <p class="bk-sub" id="bk-sub"></p>
+      <p class="bk-note" id="bk-review" hidden></p>
+      <p class="err" id="book-err" role="alert" aria-live="polite"></p>
+      <div id="cal-box">
+        <div class="cal-head"><button type="button" id="cal-prev" aria-label="Mes anterior">‹</button><b id="cal-title"></b><button type="button" id="cal-next" aria-label="Mes siguiente">›</button></div>
+        <div class="cal-dow" id="cal-dow" aria-hidden="true"></div>
+        <div class="cal-grid" id="cal-grid"></div>
+        <div class="slots" id="slots" role="listbox" aria-label="Horas disponibles"></div>
+        <p class="scarcity" id="scarcity" hidden></p>
+      </div>
+      <p class="slotmsg" id="slotmsg"></p>
+      <div id="fallback" hidden><div class="windows" id="windows" role="listbox" aria-label="Horario preferido"></div></div>
+      <button class="cbtn" type="button" id="bk-next" disabled></button>
+      <button class="cbtn" type="button" id="empty-call" hidden></button>
+      <button class="switch-link" type="button" id="to-call"></button>
+      <button class="switch-link" type="button" id="to-proc" hidden></button>
+    </section>
+
+    <section class="results">
+      <h2>Mira resultados reales 👇</h2>
+      <div class="igcard">
+        <div class="av"><img src="img/face.jpg" alt="Yoly"></div>
+        <div><b>yolybrowstudio</b><p>Yoly · Yoly Brow Studio</p><p>Certificada en Microblading y Powder Brows</p><a href="https://www.instagram.com/yolybrowstudio/" target="_blank" rel="noopener">Ver Instagram</a></div>
+      </div>
+      <div class="strip" tabindex="0" aria-label="Antes y después. Desliza horizontalmente.">
+      <figure class="pair"><span><img src="img/ba2-antes.jpg" alt="Antes" loading="lazy" style="object-position:50% 30%"><em>Antes</em></span><span><img src="img/ba2-despues.jpg" alt="Después" loading="lazy" style="object-position:50% 30%"><em>Después</em></span></figure>
+      <figure class="pair"><span><img src="img/ba1-antes.jpg" alt="Antes" loading="lazy" style="object-position:50% 36%"><em>Antes</em></span><span><img src="img/ba1-despues.jpg" alt="Después" loading="lazy" style="object-position:50% 24%"><em>Después</em></span></figure>
+      <figure class="pair"><span><img src="img/ba3-antes.jpg" alt="Antes" loading="lazy" style="object-position:50% 10%"><em>Antes</em></span><span><img src="img/ba3-despues.jpg" alt="Después" loading="lazy" style="object-position:50% 20%"><em>Después</em></span></figure>
+      <figure class="pair"><span><img src="img/ba4-antes.jpg" alt="Antes" loading="lazy" style="object-position:50% 16%"><em>Antes</em></span><span><img src="img/ba4-despues.jpg" alt="Después" loading="lazy" style="object-position:50% 20%"><em>Después</em></span></figure>
+      </div>
+    </section>
+
+    <section class="faqs">
+      <h2>Preguntas frecuentes</h2>
+      <details><summary>¿Qué son las cejas ombré powder?</summary><p>Es un maquillaje semipermanente que realza tu ceja natural con pigmento suave en capas: efecto de sombra suave, cejas más llenas y definidas. A diferencia de un tatuaje tradicional, el pigmento se va aclarando con el tiempo.</p></details>
+      <details><summary>¿Duele?</summary><p>La mayoría lo describe como una molestia ligera. Normalmente se usa anestesia tópica y Yoly te pregunta cómo vas durante toda la cita.</p></details>
+      <details><summary>¿Cuánto dura?</summary><p>Normalmente de 1 a 3 años, según tu tipo de piel y tus cuidados. Después de sanar, Yoly revisa el resultado y te dice si conviene un retoque (se cobra aparte).</p></details>
+      <details><summary>¿Qué cuidados necesita?</summary><p>Los primeros días las cejas se ven más intensas y luego se suavizan mientras sanan. Yoly te da las instrucciones de cuidado al terminar tu cita.</p></details>
+      <details><summary>¿Quién no es candidata?</summary><p>Depende de tu piel y tu salud. No se hace durante embarazo o lactancia; algunos medicamentos, condiciones de salud o problemas de piel en la ceja son razón para esperar. Yoly lo revisa contigo.</p></details>
+    </section>
+  </div>
+
+  <!-- deposit -->
+  <section class="screen pay" id="s-pay" hidden>
+    <h2>Paga tu depósito</h2>
+    <div class="pay-sum" id="pay-sum"></div>
+    <div class="money" id="money"></div>
+    <p class="pay-note" id="pay-note"></p>
+    <p class="err" id="pay-err" role="alert" aria-live="polite"></p>
+    <button class="cbtn" type="button" id="pay-btn"></button>
+    <p class="fine center">Confirmación al instante · depósito de <span id="pay-deposit"></span></p>
+  </section>
+
+  <!-- free call: confirm -->
+  <section class="screen confirm" id="s-confirm" hidden>
+    <h2 id="cf-title"></h2>
+    <div class="call-summary"><strong id="cf-when"></strong><p>Llamada gratis de 15 min · Yoly Brow Studio</p><p id="cf-phone"></p></div>
+    <p class="err" id="cf-err" role="alert" aria-live="polite"></p>
+    <button class="cbtn" type="button" id="cf-submit"></button>
+  </section>
+
+  <!-- not a fit -->
+  <section class="screen nofit" id="s-no" hidden>
+    <h2>Gracias por contarnos</h2>
+    <p id="nofit-p"></p>
+    <a class="cbtn" id="nofit-ig" href="https://www.instagram.com/yolybrowstudio/" target="_blank" rel="noopener" hidden>Ver nuestro Instagram</a>
+    <div id="notify" hidden>
+      <div id="notify-form">
+        <label class="lbl" for="n-name">Nombre</label>
+        <input id="n-name" type="text" autocomplete="name" autocapitalize="words" placeholder="Tu nombre">
+        <label class="lbl" for="n-phone">Celular</label>
+        <div class="tel"><span class="cc" aria-hidden="true">+1</span><input id="n-phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(555) 555-0123"></div>
+        <label class="consent"><input id="n-sms" type="checkbox" autocomplete="off"><span>Acepto recibir mensajes de texto de Yoly Brow Studio sobre mis citas y llamadas, incluso automatizados. La frecuencia varía. Pueden aplicar tarifas de mensajes y datos. Responde STOP para cancelar o HELP para ayuda. No es condición de compra. <a href="privacy/" target="_blank" rel="noopener">Política de privacidad</a></span></label>
+        <p class="err" id="n-err" role="alert" aria-live="polite"></p>
+        <button class="cbtn" type="button" id="n-send">Avísenme cuando pueda</button>
+      </div>
+      <p id="notify-done" hidden></p>
+    </div>
+  </section>
+
+  <!-- call booked / requested -->
+  <section class="screen done" id="s-done" hidden>
+    <h2 id="done-title"></h2>
+    <div class="done-box"><strong id="done-when"></strong><p id="done-desc"></p></div>
+    <p class="fine" id="done-fine"></p>
+    <button class="switch-link" type="button" id="done-book"></button>
+  </section>
+
+  <button class="v8-back" id="back" type="button" hidden>← Atrás</button>
+  <p class="secure" id="secure">Usamos tus datos para tu cita y para medir nuestros anuncios. No los vendemos. <a href="privacy/" target="_blank" rel="noopener">Política de privacidad</a></p>
+</main>
+
+<footer class="v8-foot">
+  <p><em>Estudio:</em> Monterey, CA</p>
+  <p><a href="https://yolybrowstudio.com/" rel="noopener">yolybrowstudio.com</a> · <a href="https://www.instagram.com/yolybrowstudio/" target="_blank" rel="noopener">@yolybrowstudio</a> · <a href="en/">English</a> · <a href="privacy/" rel="noopener">Privacidad</a></p>
+  <p class="copy">© 2026 Yoly Brow Studio.<br>All Rights Reserved.</p>
+</footer>
+
+<script src="config.js?v=20261215" defer></script>
+<script src="app.js?v=20261215" defer></script>
+</body>
+</html>

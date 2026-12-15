@@ -1,0 +1,17 @@
+name = "yoly-ombre"
+main = "src/worker.js"
+compatibility_date = "2026-11-23"
+workers_dev = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[routes]]
+pattern = "yolybrowstudio.com/promo*"
+zone_name = "yolybrowstudio.com"
+
+# A cancelled checkout that comes back to this domain (the Worker passes the rest of this path to the app)
+[[routes]]
+pattern = "yolybrowstudio.com/f/yoly-brow-studio/reserva*"
+zone_name = "yolybrowstudio.com"

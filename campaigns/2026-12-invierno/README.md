@@ -46,6 +46,10 @@ Están en `SCRIPTS` dentro de `reels/render_reels.py`. 1A–1C mujeres, 2A–2C 
 El texto completo está en la página de revisión. Cada acción da un boleto (seguir @yolybrowstudio, like, comentar etiquetando, compartir en historia).
 Las reglas oficiales de la página `/voucher/sorteo` cubren el registro gratis del anuncio pagado.
 
+## Cambio 2026-12-04: mismas imágenes en los 3 reels
+
+A Yoly le gustó el reel 1. Los reels 2 y 3 (orgánico y anuncio) ahora usan solo las imágenes del reel 1: `result-4.mp4`, `antes-despues-ombre-1-antes.jpg`, `antes-despues-ombre-1-despues.jpg` (y `diseno.jpg`). Se quitaron `result-2.mp4`, `result-3.mp4`, `reaccion.mp4` y `resultado-4.jpg`. Las miniaturas del premio en la tarjeta final del sorteo son la foto "después" y un cuadro de la mitad "después" de `result-4.mp4` (`assets/result-4-despues.jpg`). Voz, guion, textos y duración sin cambios. Los renders anteriores quedan en `reels/out/<nombre>.v1.mp4`.
+
 ## Pendiente
 
 - **Cerrar las páginas en su fecha.** Agenda Llena no tiene fecha de cierre por página (`voucher.days` cuenta desde cada registro). Con OK de Adriano:

@@ -1,0 +1,974 @@
+/*
+ * Ombré promo funnel, v8. This file is the same for every studio: what changes per studio lives in config.js
+ * (and theme.css and the HTML). Flow, one question per screen:
+ *   quiz (area*, had PMU before, how it looks now*, age, near?, pregnant/nursing, how serious, free aftercare kit*)
+ *   -> name, phone, email, text consent box (unticked)  = POST /funnel/lead right here, so every finisher is a lead
+ *   -> booking screen: price card, month calendar, slots from /funnel/slots, results, FAQ
+ *   -> procedure slot: Square deposit (POST /funnel/book 'procedure') · call slot or window: POST /funnel/book 'consult_phone'
+ * * = only when it applies (more than one area in config, she had PMU before, config aftercareKit: true).
+ * deposit: 0 in config.js = call-only studio (no card connected): the calendar is the free call's calendar, never a payment.
+ * Visible old pigment = call first. Pregnant or nursing = stop (the server also checks that exact question).
+ * Split tests: exp.js sets C.exp (object, apertura_v1: arm A = call only, arm B/C = this flow);
+ * C.exp = 'preguntas_v2' (string, Jami) = arm A full quiz · arm B short quiz (no age, near or seriousness question).
+ * <html data-thanks="gracias/">: after a call is booked or requested she goes to that confirmation page.
+ */
+(() => {
+  'use strict';
+  const C = window.STUDIO;
+  const $ = (id) => document.getElementById(id);
+  const EN = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+  const L = (es, en) => (EN ? en : es);
+  const T = (es, en) => ({ es, en });
+  const tx = (o) => (EN ? o.en : o.es);
+  const THANKS = document.documentElement.dataset.thanks || '';
+  const LOCALE = EN ? 'en-US' : 'es-US';
+  const API = '/api';
+  const { deposit: DEPOSIT, price: PRICE, service: SERVICE, address: ADDRESS, setter: SETTER, artist: ARTIST } = C;
+
+  // —— Split tests ——
+  const EXP_OBJ = C.exp && typeof C.exp === 'object' ? C.exp : null; // exp.js: apertura_v1
+  const EXP_STR = C.exp === 'preguntas_v2' ? C.exp : null;
+  const CALL_ONLY = !(DEPOSIT > 0) || (!!EXP_OBJ && EXP_OBJ.arm === 'A');
+  function hash32(str) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b);
+    h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35);
+    h ^= h >>> 16;
+    return h >>> 0;
+  }
+  const VID = (() => {
+    const fresh = () => Array.from({ length: 20 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]).join('');
+    try {
+      let v = localStorage.getItem(C.eventPrefix + 'vid');
+      if (!v || !/^[a-z0-9-]{8,64}$/.test(v)) { v = fresh(); localStorage.setItem(C.eventPrefix + 'vid', v); }
+      return v;
+    } catch { return fresh(); }
+  })();
+  // preguntas_v2: ?v=preguntas_v2:B forces a version for QA and is never tagged on the lead.
+  const FORCED = (/(?:^|,)preguntas_v2:([AB])(?:,|$)/.exec(new URLSearchParams(location.search).get('v') || '') || [])[1] || null;
+  const PARM = EXP_STR && !CALL_ONLY ? FORCED || ['A', 'B'][hash32(`${VID}:${EXP_STR}`) % 2] : null;
+  const SKIP = PARM === 'B' ? ['age', 'near', 'serious'] : []; // questions the short version never asks
+  if (PARM) document.documentElement.dataset.arm = PARM;
+  const ARM = EXP_OBJ ? EXP_OBJ.arm : PARM;
+  const tagArm = (a) => (PARM && !FORCED ? { ...(a || {}), landing: `${location.pathname}?${EXP_STR}=${PARM}` } : a);
+
+  const KEY = C.storageKey + (EN ? '_en' : '_es') + (ARM ? '_' + ARM : '');
+  const LEAD_KEY = C.storageKey + '_lead'; // shared by the Spanish and English pages
+  const BALANCE = PRICE - DEPOSIT;
+  const REG = Number(C.regularPrice) > PRICE ? Number(C.regularPrice) : 0; // struck-through price ("normal")
+  // Headline discount, rounded DOWN (config discountLabel); falls back to the real difference rounded down to $50
+  const DISC = REG ? (Number(C.discountLabel) > 0 ? Number(C.discountLabel) : Math.floor((REG - PRICE) / 50) * 50) : 0;
+  const SELF = SETTER === ARTIST; // she makes her own calls
+  const TZ_LABEL = C.tzLabel || 'ET';
+  const PRICE_NAME = L(C.priceName.es, C.priceName.en);
+
+  // —— Quiz ——
+  const AREA_DEFS = {
+    cejas: { es: 'Cejas', en: 'Brows', obj: T('las cejas', 'your brows'), noun: T('cejas', 'brows') },
+    delineado: { es: 'Delineado', en: 'Eyeliner', obj: T('el delineado', 'your eyeliner'), noun: T('delineado', 'eyeliner') },
+    labios: { es: 'Labios', en: 'Lips', obj: T('los labios', 'your lips'), noun: T('labios', 'lips') },
+  };
+  // Only what the studio really does (config areas). One area = no question, she is already in the right place.
+  const AREAS = (Array.isArray(C.areas) && C.areas.length ? C.areas : ['cejas']).filter((k) => AREA_DEFS[k]);
+  const Q_PREG_ES = '¿Estás embarazada o en lactancia?'; // exact text: the server's stop rule matches it
+  const AGES = ['18-24', '25-30', '31-36', '37-42', '43-54', '55-65', '65+'];
+
+  let st = {
+    a: {}, // question id -> option index
+    name: '', phone: '', email: '',
+    sms: false, // only ever true when she ticks the box herself
+    leadSaved: false, // her contact was sent (POST /funnel/lead) before the calendar
+    leadPending: false, // that send failed softly (network, timeout, 5xx): retried once when the booking screen loads
+    date: '', min: null, callDate: '', callMin: null, win: null,
+    preferCall: false,
+    call: null, // her booked (or requested) call: no second one in this session
+    alsoBook: false, // she has a call and still chose to pay the deposit
+    notify: null, // pregnant / nursing: she asked to be told later
+  };
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+    if (raw && typeof raw === 'object') st = { ...st, ...raw, a: raw.a || {} };
+  } catch {}
+  const save = () => {
+    try { sessionStorage.setItem(KEY, JSON.stringify(st)); } catch {}
+  };
+
+  const areaDef = () => AREA_DEFS[AREAS[st.a.area]] || AREA_DEFS[AREAS[0]] || AREA_DEFS.cejas;
+  const QS = [
+    {
+      id: 'area', es: '¿Qué área quieres tratar?', en: 'Which area would you like treated?',
+      when: () => AREAS.length > 1,
+      o: () => AREAS.map((k) => ({ t: T(AREA_DEFS[k].es, AREA_DEFS[k].en) })),
+    },
+    {
+      id: 'before', es: '¿Te has hecho maquillaje permanente antes?', en: 'Have you had permanent makeup before?',
+      o: () => [{ t: T('Sí', 'Yes') }, { t: T('No', 'No') }],
+    },
+    {
+      id: 'pigment', es: '¿Cómo se ve ahora?', en: 'How does it look now?',
+      when: () => st.a.before === 0,
+      o: () => [
+        { t: T('Hace años y ya casi no se ve', 'Years ago, barely visible now') },
+        { t: T('Todavía se nota, quiero corrección o retoque', 'Still visible, I want a correction or touch-up') },
+      ],
+    },
+    { id: 'age', es: '¿En qué grupo de edad estás?', en: 'Which age group are you in?', o: () => AGES.map((x) => ({ t: T(x, x) })) },
+    {
+      id: 'near', es: `Nuestro estudio está en ${ADDRESS}. ¿Te queda cerca?`, en: `Our studio is at ${ADDRESS}. Is that close enough for you?`,
+      o: () => [{ t: T('Sí', 'Yes') }, { t: T('No', 'No') }],
+    },
+    {
+      id: 'preg', es: Q_PREG_ES, en: 'Are you currently pregnant or breastfeeding?',
+      o: () => [{ t: T('No', 'No') }, { t: T('Sí', 'Yes') }],
+    },
+    {
+      id: 'serious', es: '', en: '',
+      o: () => [{ t: T('1-2', '1-2') }, { t: T('3-6', '3-6') }, { t: T('7-9', '7-9') }, { t: T('10, ¡lo quiero ya!', '10, I want it now!') }],
+    },
+    {
+      id: 'kit', es: '¿Quieres un kit de cuidados gratis?', en: 'Would you like a free aftercare kit?',
+      when: () => C.aftercareKit === true,
+      o: () => [{ t: T('Sí', 'Yes') }, { t: T('No', 'No') }],
+    },
+  ];
+  const qById = (id) => QS.find((q) => q.id === id);
+  const qText = (q) => {
+    if (q.id === 'serious') return L(`Del 1 al 10, ¿qué tan en serio quieres hacerte ${areaDef().obj.es}?`, `On a scale of 1 to 10, how serious are you about getting ${areaDef().obj.en} done?`);
+    return tx(q);
+  };
+  const activeQs = () => QS.filter((q) => (!q.when || q.when()) && !SKIP.includes(q.id));
+  const isActive = (id) => activeQs().some((q) => q.id === id);
+
+  function notFit() {
+    if (st.a.near === 1 && isActive('near')) return 'lejos';
+    if (st.a.preg === 1) return 'salud';
+    return null;
+  }
+  const oldPigment = () => st.a.before === 0 && st.a.pigment === 1;
+  const callPath = () => CALL_ONLY || oldPigment() || st.preferCall;
+  const hasCallSlot = () => !!st.callDate && st.callMin != null;
+  const hasProcSlot = () => !!st.date && st.min != null;
+  const allAnswered = () => activeQs().every((q) => st.a[q.id] != null);
+  const firstOpenQ = () => activeQs().find((q) => st.a[q.id] == null);
+
+  function track(name, payload, eid) {
+    try {
+      if (typeof window.fbq === 'function') window.fbq('track', name, { ...payload }, { eventID: eid });
+    } catch {}
+  }
+  function eventId(kind) {
+    return C.eventPrefix + kind + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+  }
+
+  // The server keeps at most 6 answers, so they go in priority order. Always Spanish: the studio and the assistant read
+  // them, and the pregnancy question has to match the server's stop rule word for word. "Near" is not sent: a "No"
+  // never gets here (she is stopped), so a lead always means yes.
+  function answersPayload() {
+    const opt = (id) => { const q = qById(id); const o = q && q.o()[st.a[id]]; return o ? o.t.es : null; };
+    const out = [];
+    const add = (question, answer) => { if (answer) out.push({ question, answer }); };
+    if (isActive('preg')) add(Q_PREG_ES, opt('preg'));
+    if (isActive('before')) {
+      const b = opt('before');
+      add(QS[1].es, b === 'Sí' && isActive('pigment') && opt('pigment') ? `Sí, ${opt('pigment').charAt(0).toLowerCase()}${opt('pigment').slice(1)}` : b);
+    }
+    if (oldPigment()) {
+      const who = SELF ? ARTIST : `${SETTER}/${ARTIST}`;
+      add('Nota', CALL_ONLY
+        ? `Cejas previas: revisar foto con ${who} antes de dar cita`
+        : `Cejas previas: revisar foto con ${who} antes de depósito`);
+    }
+    if (callPath() && !hasCallSlot() && st.win != null) add('Horario preferido', WINDOWS_ES[st.win]);
+    if (isActive('area')) add(QS[0].es, opt('area'));
+    if (isActive('kit')) add('¿Quiere un kit de cuidados gratis?', opt('kit'));
+    if (isActive('serious')) add(`Del 1 al 10, ¿qué tan en serio quiere hacerse ${areaDef().obj.es}?`, opt('serious'));
+    if (isActive('age')) add('Grupo de edad', opt('age'));
+    return out.slice(0, 6);
+  }
+  const WINDOWS_ES = ['Mañana (entre semana)', 'Tarde (entre semana)', 'Fin de semana', 'Tengo flexibilidad'];
+  const WINDOWS = EN ? ['Weekday morning', 'Weekday afternoon', 'Weekend', 'Flexible'] : WINDOWS_ES;
+
+  // Pregnant or nursing, asked to be told later: saved as "not ready", never as a lead to book.
+  function notReadyAnswers() {
+    return [
+      { question: Q_PREG_ES, answer: 'Sí' },
+      { question: 'Estado', answer: 'No lista todavía (embarazo o lactancia). Pidió que le avisen más adelante. No ofrecer cita por ahora.' },
+    ];
+  }
+
+  function attribution() {
+    const p = new URLSearchParams(location.search);
+    let a = {};
+    try { a = JSON.parse(sessionStorage.getItem(KEY + '_attr') || '{}') || {}; } catch { a = {}; }
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid'].forEach((k) => {
+      const v = p.get(k);
+      if (v) a[k] = v.slice(0, 300);
+    });
+    try { sessionStorage.setItem(KEY + '_attr', JSON.stringify(a)); } catch {}
+    return Object.keys(a).length ? a : undefined;
+  }
+  attribution(); // capture UTMs on first load, before the cancelado redirect is cleaned up
+
+  function cookie(name) {
+    const m = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '=([^;]*)'));
+    return m ? decodeURIComponent(m[1]) : undefined;
+  }
+
+  async function api(path, body) {
+    let r;
+    const ctl = new AbortController();
+    // 15 s for the lead and the slots; /funnel/book (Square checkout, calendar) gets 45 s. C.apiTimeoutMs / C.bookTimeoutMs: test overrides.
+    const limit = path.startsWith('/funnel/book') ? Number(C.bookTimeoutMs) || 45000 : Number(C.apiTimeoutMs) || 15000;
+    const timer = setTimeout(() => ctl.abort(), limit);
+    try {
+      r = await fetch(API + path, {
+        signal: ctl.signal,
+        method: body ? 'POST' : 'GET',
+        headers: body ? { 'content-type': 'application/json', accept: 'application/json' } : { accept: 'application/json' },
+        body: body ? JSON.stringify(body) : undefined,
+        cache: 'no-store',
+      });
+    } catch {
+      const err = new Error(L('No hay conexión. Intenta de nuevo.', 'No connection. Try again.'));
+      err.soft = true; // network error or timeout
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const err = new Error(data.error || L('Algo falló. Intenta de nuevo.', 'Something went wrong. Try again.'));
+      err.taken = !!data.taken;
+      err.soft = r.status >= 500; // server trouble: not her fault, let her through
+      throw err;
+    }
+    return data;
+  }
+
+  function contactBody(overrides = {}) {
+    return {
+      studio: C.studio,
+      funnel: C.funnel,
+      name: st.name,
+      phone: st.phone,
+      email: st.email || undefined,
+      smsConsent: st.sms === true,
+      answers: answersPayload(),
+      attribution: tagArm(attribution()),
+      fbp: cookie('_fbp'),
+      fbc: cookie('_fbc'),
+      url: location.href,
+      lang: EN ? 'en' : 'es',
+      tz: C.tz,
+      ...((EXP_OBJ && EXP_OBJ.body) || {}),
+      ...overrides,
+    };
+  }
+
+  // { phone: { eid, tracked } }. Read again each time: the other language page may have added to it.
+  let leads = {};
+  function readLeads() {
+    try { leads = { ...leads, ...JSON.parse(sessionStorage.getItem(LEAD_KEY) || '{}') }; } catch {}
+    return leads;
+  }
+  function saveLeads() {
+    try { sessionStorage.setItem(LEAD_KEY, JSON.stringify(leads)); } catch {}
+  }
+
+  // Saves her contact. The server and the browser send Meta the same Lead event id, once per phone in either language.
+  async function saveLead() {
+    const phone = st.phone.replace(/\D/g, '').slice(-10);
+    const lead = readLeads()[phone] || (leads[phone] = { eid: eventId('ld'), tracked: false });
+    saveLeads(); // before sending, so a retry on either page reuses the id
+    await api('/funnel/lead', { ...contactBody(), eventId: lead.eid });
+    if (!lead.tracked) {
+      track('Lead', { content_name: SERVICE, ...(PARM && !FORCED ? { content_category: `${EXP_STR}:${PARM}` } : {}) }, lead.eid);
+      lead.tracked = true;
+      saveLeads();
+    }
+    save();
+  }
+
+  /* —— Screens —— */
+  const SCREENS = ['q', 'contact', 'book', 'pay', 'confirm', 'no', 'done'];
+  let at = ''; // 'q:<id>' | 'contact' | 'book' | 'pay' | 'confirm' | 'no' | 'done'
+  let depth = 0;
+
+  function firstOpen() {
+    if (notFit()) return 'no';
+    if (st.call && !st.alsoBook) return 'done';
+    const q = firstOpenQ();
+    if (q) return 'q:' + q.id;
+    if (!st.leadSaved) return 'contact';
+    return 'book';
+  }
+
+  // Where a requested screen really leads, given her answers and what she already did.
+  function guard(s) {
+    if (s === 'no') return notFit() ? 'no' : firstOpen();
+    if (s === 'done') return st.call ? 'done' : firstOpen();
+    if (notFit()) return 'no';
+    if (s.startsWith('q:')) return isActive(s.slice(2)) ? s : firstOpen();
+    const q = firstOpenQ();
+    if (q) return 'q:' + q.id;
+    if (s === 'contact') return s;
+    if (!st.leadSaved) return 'contact';
+    if (s === 'pay') {
+      if (callPath()) return 'confirm';
+      return hasProcSlot() ? s : 'book';
+    }
+    if (s === 'confirm') {
+      if (st.call) return 'done';
+      if (!callPath()) return 'pay';
+      return hasCallSlot() || st.win != null ? s : 'book';
+    }
+    return s; // book
+  }
+
+  function prevScreen(s) {
+    if (s.startsWith('q:')) {
+      const list = activeQs();
+      const i = list.findIndex((q) => q.id === s.slice(2));
+      return i > 0 ? 'q:' + list[i - 1].id : null;
+    }
+    if (s === 'contact') { const list = activeQs(); return 'q:' + list[list.length - 1].id; }
+    if (s === 'book') return 'contact';
+    if (s === 'pay' || s === 'confirm') return 'book';
+    if (s === 'no') return notFit() === 'salud' ? 'q:preg' : 'q:near';
+    return null;
+  }
+
+  function setPane(name) {
+    SCREENS.forEach((k) => { $('s-' + k).hidden = k !== name; });
+    $('head').hidden = !(name === 'q' || name === 'contact');
+    $('pwrap').hidden = !(name === 'q' || name === 'contact' || name === 'book' || name === 'pay' || name === 'confirm');
+    $('secure').hidden = name === 'no' || name === 'done';
+    window.scrollTo(0, 0);
+  }
+
+  function setProgress(pct, label, striped) {
+    $('pfill').style.width = pct + '%';
+    $('plabel').textContent = label;
+    $('pwrap').classList.toggle('almost', !!striped);
+  }
+
+  function show(requested) {
+    const s = guard(requested);
+    at = s;
+    const prev = prevScreen(s);
+    $('back').hidden = !prev;
+    if (s === 'no') { setPane('no'); renderNoFit(); return undefined; }
+    if (s === 'done') { setPane('done'); renderDone(); return undefined; }
+    if (s.startsWith('q:')) { setPane('q'); renderQ(s.slice(2)); return undefined; }
+    setPane(s);
+    if (s === 'contact') {
+      setProgress(Math.round((activeQs().length / (activeQs().length + 1)) * 100), L('Último paso', 'Last step'));
+      $('c-name').value = st.name;
+      $('c-phone').value = st.phone;
+      $('c-email').value = st.email;
+      $('c-sms').checked = st.sms === true;
+      $('c-err').textContent = '';
+    } else if (s === 'book') {
+      setProgress(88, L('¡Ya casi terminas…', 'You’re almost done…'), true);
+      retryLead();
+      return loadBook();
+    } else if (s === 'pay') {
+      setProgress(96, L(`Depósito · $${DEPOSIT}`, `Deposit · $${DEPOSIT}`), true);
+      if (EXP_OBJ) EXP_OBJ.log('deposit_open');
+      $('pay-err').textContent = '';
+      resetPayButton();
+      renderPay();
+    } else if (s === 'confirm') {
+      setProgress(96, L(`Confirma tu llamada con ${SETTER}`, `Confirm your call with ${SETTER}`), true);
+      renderConfirm();
+    }
+    return undefined;
+  }
+
+  function go(s) {
+    const loading = show(s);
+    depth++;
+    history.pushState({ s: at, d: depth }, '');
+    return loading;
+  }
+
+  window.addEventListener('popstate', (e) => {
+    const s = e.state && e.state.s;
+    depth = (e.state && e.state.d) || 0;
+    show(s || firstOpen());
+  });
+
+  $('back').addEventListener('click', () => {
+    if (depth > 0) { history.back(); return; }
+    // Opened straight on this screen: going back in history would leave the page.
+    show(prevScreen(at));
+    history.replaceState({ s: at, d: depth }, '');
+  });
+
+  /* —— Quiz —— */
+  function renderQ(id) {
+    const q = qById(id);
+    const list = activeQs();
+    const i = list.findIndex((x) => x.id === id);
+    setProgress(Math.round((i / (list.length + 1)) * 100) || 4, L(`Pregunta ${i + 1} de ${list.length}`, `Question ${i + 1} of ${list.length}`));
+    $('q-title').textContent = qText(q);
+    const opts = q.o();
+    $('q-opts').className = 'opts' + (id === 'age' ? ' two' : '') + (id === 'serious' ? ' two' : '');
+    $('q-opts').innerHTML = opts.map((o, j) =>
+      '<button type="button" class="opt' + (st.a[id] === j ? ' on' : '') + '" data-j="' + j + '">' + tx(o.t) + '</button>'
+    ).join('');
+    $('q-opts').dataset.q = id;
+  }
+
+  $('q-opts').addEventListener('click', (e) => {
+    const b = e.target.closest('.opt');
+    if (!b) return;
+    const id = $('q-opts').dataset.q;
+    if (!id || !at.startsWith('q:') || at.slice(2) !== id) return;
+    st.a[id] = Number(b.dataset.j);
+    if (id === 'before' && st.a.before === 1) delete st.a.pigment; // no old work: no follow-up
+    if (id === 'pigment') st.preferCall = false;
+    save();
+    [...$('q-opts').children].forEach((x) => x.classList.toggle('on', x === b));
+    setTimeout(() => {
+      if (at !== 'q:' + id) return;
+      if (notFit()) {
+        // Already saved as a lead, then changed pregnancy to Sí: tell the CRM (same "not ready" answers as the notify form)
+        if (st.leadSaved && notFit() === 'salud') api('/funnel/lead', contactBody({ answers: notReadyAnswers() })).catch(() => {});
+        go('no');
+        return;
+      }
+      const list = activeQs();
+      const next = list[list.findIndex((x) => x.id === id) + 1];
+      go(next ? 'q:' + next.id : 'contact');
+    }, 170);
+  });
+
+  /* —— Contact (before the calendar) —— */
+  $('cform').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (at !== 'contact') return;
+    const name = $('c-name').value.trim();
+    const phone = $('c-phone').value.trim();
+    const email = $('c-email').value.trim();
+    $('c-err').textContent = '';
+    if (name.length < 2) { $('c-err').textContent = L('Escribe tu nombre.', 'Enter your name.'); return; }
+    if (phone.replace(/\D/g, '').length < 10) { $('c-err').textContent = L('Celular de 10 dígitos.', '10-digit mobile number.'); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('c-err').textContent = L('Email válido, por favor.', 'Enter a valid email.'); return; }
+    st.name = name;
+    st.phone = phone;
+    st.email = email;
+    st.sms = $('c-sms').checked;
+    save();
+    const btn = $('c-next');
+    btn.disabled = true;
+    btn.classList.add('busy');
+    try {
+      await saveLead();
+      st.leadSaved = true;
+      save();
+      if (at === 'contact') go('book');
+    } catch (err) {
+      if (err.soft) {
+        // Network error, timeout or 5xx: don't lose her. She goes on to the calendar and the lead is retried once, silently,
+        // when the booking screen loads (same eventId, so the CRM lead and the Meta Lead event both recover).
+        st.leadSaved = true;
+        st.leadPending = true;
+        save();
+        if (at === 'contact') go('book');
+      } else {
+        $('c-err').textContent = err.message; // 4xx (bad phone, etc.): she fixes it
+      }
+    } finally {
+      btn.disabled = false;
+      btn.classList.remove('busy');
+    }
+  });
+
+  /* —— Not a fit —— */
+  function renderNoFit() {
+    const reason = notFit();
+    $('nofit-p').textContent = reason === 'lejos'
+      ? L(
+        `El tratamiento es en persona en ${ADDRESS}. Si por ahora no puedes venir, preferimos decírtelo de una vez.`,
+        `This treatment is in person at ${ADDRESS}. If you can’t make it here yet, we’d rather tell you upfront.`,
+      )
+      : L(
+        'Durante embarazo o lactancia no realizamos Ombré Powder. Cuando sea seguro para ti, aquí estaremos.',
+        'We don’t perform Ombré Powder during pregnancy or breastfeeding. When it’s safe for you, we’ll be here.',
+      );
+    $('nofit-ig').hidden = reason !== 'lejos';
+    $('notify').hidden = reason !== 'salud';
+    $('notify-form').hidden = !!st.notify;
+    $('notify-done').hidden = !st.notify;
+    if (st.notify) $('notify-done').textContent = notifyDoneText(st.notify.sms);
+    else {
+      $('n-name').value = st.name;
+      $('n-phone').value = st.phone;
+      $('n-sms').checked = st.sms === true;
+      $('n-err').textContent = '';
+    }
+  }
+  function notifyDoneText(sms) {
+    return sms
+      ? L('Listo, guardamos tus datos. Te avisamos más adelante, cuando sea buen momento.', 'Done, we saved your details. We’ll reach out later, when the time is right.')
+      : L('Listo, guardamos tus datos. Como no marcaste los mensajes, no te vamos a escribir por texto.', 'Done, we saved your details. Since you didn’t tick the box, we won’t text you.');
+  }
+  $('n-send').addEventListener('click', async () => {
+    const name = $('n-name').value.trim();
+    const phone = $('n-phone').value.trim();
+    $('n-err').textContent = '';
+    if (name.length < 2 || phone.replace(/\D/g, '').length < 10) {
+      $('n-err').textContent = L('Nombre y celular de 10 dígitos.', 'Name and 10-digit mobile.');
+      return;
+    }
+    st.name = name;
+    st.phone = phone;
+    st.sms = $('n-sms').checked;
+    save();
+    const btn = $('n-send');
+    btn.disabled = true;
+    try {
+      // Saved as not ready. No browser Lead event: she is not a qualified lead.
+      await api('/funnel/lead', contactBody({ email: undefined, answers: notReadyAnswers() }));
+      st.notify = { sms: st.sms };
+      save();
+      if (at === 'no') renderNoFit();
+    } catch (err) {
+      $('n-err').textContent = err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  /* —— Formatting —— */
+  function fmtMin(m) {
+    const h = Math.floor(m / 60);
+    const mm = m % 60;
+    return (h % 12 || 12) + ':' + String(mm).padStart(2, '0') + (h < 12 ? ' AM' : ' PM');
+  }
+  function noon(ymd) {
+    const [y, mo, d] = ymd.split('-').map(Number);
+    return new Date(Date.UTC(y, mo - 1, d, 12, 0, 0));
+  }
+  function formatSlot(date, min) {
+    if (!date || min == null) return '';
+    const label = noon(date).toLocaleDateString(LOCALE, { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
+    return label + ' · ' + fmtMin(min);
+  }
+  async function fetchDays(type) {
+    const q = new URLSearchParams({ studio: C.studio, funnel: C.funnel, type });
+    const data = await api('/funnel/slots?' + q.toString());
+    return Array.isArray(data.days) ? data.days.filter((d) => d.slots && d.slots.length) : [];
+  }
+
+  /* —— Booking screen: price card, calendar, slots —— */
+  const cal = { days: [], date: '', min: null, month: '', mode: 'proc', fallback: false };
+  let bookLoad = 0;
+  const bookMode = () => (callPath() ? 'call' : 'proc');
+  const money = (n) => '$' + n;
+
+  function renderPriceCard() {
+    $('pc-title').textContent = DISC ? L(`Reserva y ahorra ${money(DISC)}`, `Book and save ${money(DISC)}`) : L('Reserva hoy', 'Book today');
+    $('pc-sub').textContent = L(`Tu precio para ${areaDef().noun.es}`, `Your price for ${areaDef().noun.en}`);
+    $('pc-was').textContent = REG ? money(REG) : '';
+    $('pc-was').hidden = !REG;
+    $('pc-now').textContent = money(PRICE);
+    $('pc-note').textContent = callPath()
+      ? L('Hoy no pagas nada: elige tu llamada gratis.', 'You pay nothing today: pick your free call.')
+      : L(`Aparta con un depósito de ${money(DEPOSIT)}. Cuenta para tu precio, quedan ${money(BALANCE)} en tu cita.`, `Hold your spot with a ${money(DEPOSIT)} deposit. It counts toward your price; ${money(BALANCE)} is due at your visit.`);
+  }
+
+  function renderBookHead() {
+    const call = bookMode() === 'call';
+    $('bk-title').textContent = call
+      ? L(`Elige día y hora para tu llamada gratis con ${SETTER}`, `Pick a day and time for your free call with ${SETTER}`)
+      : L('Elige día y hora de tu cita', 'Pick a day and time for your appointment');
+    $('bk-sub').textContent = call
+      ? L(`Llamada de 15 min con ${SETTER}${SELF ? '' : ', del equipo de ' + ARTIST} · hora (${TZ_LABEL})`, `15-min call with ${SETTER}${SELF ? '' : ' from ' + ARTIST + '’s team'} · time zone ${TZ_LABEL}`)
+      : L(`${ADDRESS} · hora (${TZ_LABEL})`, `${ADDRESS} · time zone ${TZ_LABEL}`);
+    const note = $('bk-review');
+    note.hidden = !oldPigment();
+    note.textContent = CALL_ONLY
+      ? L(`Nos dijiste que ya tienes pigmento en las cejas. En la llamada ${SETTER} revisa tu caso antes de darte cita.`, `You told us you already have pigment in your brows. ${SETTER} will review your case on the call before booking your visit.`)
+      : L(`Nos dijiste que ya tienes pigmento en las cejas. ${SETTER} te llama primero para revisar tu caso antes de cobrar depósito.`, `You told us you already have pigment in your brows. ${SETTER} will call to review your case and photos first, so we don’t take a deposit until it’s confirmed.`);
+    // "Prefer a call?" shows on the deposit side; "ready to book?" on the call side (never when she has to talk first)
+    $('to-call').hidden = call || CALL_ONLY || !!st.call;
+    $('to-call').textContent = L(`¿Prefieres hablar primero con ${SETTER}? Agendar llamada gratis →`, `Prefer to talk with ${SETTER} first? Book a free call →`);
+    $('to-proc').hidden = !call || CALL_ONLY || oldPigment();
+    $('to-proc').textContent = L(`¿Lista para apartar con ${money(DEPOSIT)} de depósito? Ver horarios →`, `Ready to book with a ${money(DEPOSIT)} deposit? See times →`);
+    $('empty-call').textContent = L(`Agendar llamada gratis con ${SETTER}`, `Book a free call with ${SETTER}`);
+    $('bk-next').textContent = call ? L('Reservar mi llamada gratis', 'Book my free call') : L(`Apartar este horario · depósito ${money(DEPOSIT)}`, `Hold this time · ${money(DEPOSIT)} deposit`);
+  }
+
+  function renderBook() {
+    const day = cal.days.find((d) => d.date === cal.date);
+    const months = [...new Set(cal.days.map((d) => d.date.slice(0, 7)))];
+    const mi = months.indexOf(cal.month);
+    const [y, m] = cal.month.split('-').map(Number);
+    $('cal-title').textContent = noon(cal.month + '-01').toLocaleDateString(LOCALE, { month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(/^./, (c) => c.toUpperCase()).replace(/ De /, ' de ');
+    $('cal-prev').disabled = mi <= 0;
+    $('cal-next').disabled = mi < 0 || mi >= months.length - 1;
+    $('cal-dow').innerHTML = Array.from({ length: 7 }, (_, i) =>
+      '<span>' + new Date(Date.UTC(2023, 0, 1 + i, 12)).toLocaleDateString(LOCALE, { weekday: 'short', timeZone: 'UTC' }) + '</span>').join('');
+    const open = new Set(cal.days.map((d) => d.date));
+    const lead = new Date(Date.UTC(y, m - 1, 1, 12)).getUTCDay();
+    const dim = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    let cells = '<i></i>'.repeat(lead);
+    for (let d = 1; d <= dim; d++) {
+      const ds = cal.month + '-' + String(d).padStart(2, '0');
+      cells += open.has(ds)
+        ? '<button type="button" class="cd av' + (ds === cal.date ? ' on' : '') + '" data-date="' + ds + '">' + d + '</button>'
+        : '<span class="cd">' + d + '</span>';
+    }
+    $('cal-grid').innerHTML = cells;
+    $('slots').innerHTML = day ? day.slots.map((mn) =>
+      '<button type="button" class="slot' + (cal.min === mn ? ' on' : '') + '" data-min="' + mn + '">' + fmtMin(mn) + '</button>').join('') : '';
+    // Procedure calendar only (never the free-call calendar). N = real open times that day from the API.
+    // "Almost full" only when N <= 3 AND some other returned day has more open times (so something that day is really taken);
+    // otherwise a neutral, true count.
+    const n = day ? day.slots.length : 0;
+    const most = Math.max(0, ...cal.days.map((d) => d.slots.length));
+    const sc = $('scarcity');
+    sc.hidden = !(cal.mode === 'proc' && n > 0 && n <= 3);
+    if (sc.hidden) sc.textContent = '';
+    else if (n < most) {
+      sc.textContent = n === 1
+        ? L('🔥 Este día está casi lleno, queda 1 espacio', '🔥 This day is almost full, 1 opening left')
+        : L(`🔥 Este día está casi lleno, quedan ${n} espacios`, `🔥 This day is almost full, ${n} openings left`);
+    } else {
+      sc.textContent = n === 1
+        ? L('Queda 1 espacio este día', '1 opening left this day')
+        : L(`Quedan ${n} espacios este día`, `${n} openings left this day`);
+    }
+    $('bk-next').disabled = cal.min == null;
+  }
+
+  function renderWindows() {
+    $('windows').innerHTML = WINDOWS.map((w, i) =>
+      '<button type="button" class="slot' + (st.win === i ? ' on' : '') + '" data-win="' + i + '">' + w + '</button>').join('');
+    $('bk-next').disabled = st.win == null;
+  }
+
+  // No times: a call asks for a window instead; a deposit offers the call.
+  function noTimes(call) {
+    cal.days = [];
+    cal.fallback = true;
+    $('cal-box').hidden = true;
+    $('scarcity').hidden = true;
+    if (call) {
+      st.callDate = '';
+      st.callMin = null;
+      save();
+      $('fallback').hidden = false;
+      $('slotmsg').textContent = L(`Por ahora no hay horarios libres en línea. Elige cuándo te queda mejor y ${SETTER} te llama para coordinar:`, `No openings online right now. Pick what suits you best and ${SETTER} will call to arrange a time:`);
+      renderWindows();
+    } else {
+      $('slotmsg').textContent = L('Por ahora no hay horarios en línea.', 'No openings online right now.') + (st.call ? '' : L(` Agenda una llamada gratis con ${SETTER} y buscamos una hora.`, ` Book a free call with ${SETTER} and we’ll find a time.`));
+      $('bk-next').hidden = true;
+      $('empty-call').hidden = !!st.call;
+    }
+  }
+
+  // One silent background retry of a lead that failed softly at the contact step. Never blocks or shows an error.
+  let leadRetried = false;
+  function retryLead() {
+    if (!st.leadPending || leadRetried) return;
+    leadRetried = true;
+    saveLead().then(() => { st.leadPending = false; save(); }).catch(() => {});
+  }
+
+  async function loadBook() {
+    const load = ++bookLoad;
+    const call = bookMode() === 'call';
+    cal.mode = call ? 'call' : 'proc';
+    cal.fallback = false;
+    cal.days = [];
+    cal.min = null;
+    renderPriceCard();
+    renderBookHead();
+    $('book-err').textContent = '';
+    $('cal-box').hidden = false;
+    $('fallback').hidden = true;
+    $('empty-call').hidden = true;
+    $('bk-next').hidden = false;
+    $('bk-next').disabled = true;
+    $('scarcity').hidden = true;
+    $('cal-grid').innerHTML = '';
+    $('slots').innerHTML = '';
+    $('slotmsg').textContent = L('Buscando horarios…', 'Looking for times…');
+    try {
+      const days = await fetchDays(call ? 'consult_phone' : 'procedure');
+      if (load !== bookLoad) return;
+      if (!days.length) { noTimes(call); return; }
+      cal.days = days;
+      $('slotmsg').textContent = '';
+      const sd = call ? st.callDate : st.date;
+      const sm = call ? st.callMin : st.min;
+      const saved = days.find((d) => d.date === sd);
+      cal.date = saved ? sd : days[0].date;
+      cal.min = saved && saved.slots.includes(sm) ? sm : null;
+      if (call) st.win = null;
+      if (cal.min == null) { if (call) { st.callDate = ''; st.callMin = null; } else { st.date = ''; st.min = null; } }
+      save();
+      cal.month = cal.date.slice(0, 7);
+      renderBook();
+    } catch {
+      if (load === bookLoad) noTimes(call);
+    }
+  }
+
+  $('cal-grid').addEventListener('click', (e) => {
+    const b = e.target.closest('.cd.av');
+    if (!b) return;
+    cal.date = b.dataset.date;
+    cal.min = null;
+    renderBook();
+  });
+  $('slots').addEventListener('click', (e) => {
+    const b = e.target.closest('.slot');
+    if (!b) return;
+    cal.min = Number(b.dataset.min);
+    $('book-err').textContent = '';
+    renderBook();
+  });
+  function stepMonth(dir) {
+    const months = [...new Set(cal.days.map((d) => d.date.slice(0, 7)))];
+    const next = months[months.indexOf(cal.month) + dir];
+    if (!next) return;
+    cal.month = next;
+    const inMonth = cal.days.find((d) => d.date.startsWith(next));
+    cal.date = inMonth.date;
+    cal.min = null;
+    renderBook();
+  }
+  $('cal-prev').addEventListener('click', () => stepMonth(-1));
+  $('cal-next').addEventListener('click', () => stepMonth(1));
+  $('windows').addEventListener('click', (e) => {
+    const b = e.target.closest('.slot');
+    if (!b) return;
+    st.win = Number(b.dataset.win);
+    save();
+    renderWindows();
+  });
+
+  $('bk-next').addEventListener('click', () => {
+    if (at !== 'book') return;
+    if (cal.mode === 'call') {
+      if (cal.fallback) { if (st.win == null) return; }
+      else {
+        if (cal.min == null) return;
+        st.callDate = cal.date;
+        st.callMin = cal.min;
+        st.win = null;
+      }
+      save();
+      go('confirm');
+    } else {
+      if (cal.min == null) return;
+      st.date = cal.date;
+      st.min = cal.min;
+      save();
+      go('pay');
+    }
+  });
+  function switchTo(call) {
+    st.preferCall = call;
+    save();
+    loadBook(); // same screen, other calendar
+  }
+  $('to-call').addEventListener('click', () => switchTo(true));
+  $('empty-call').addEventListener('click', () => switchTo(true));
+  $('to-proc').addEventListener('click', () => switchTo(false));
+
+  /* —— Deposit (Square) —— */
+  function renderPay() {
+    const box = $('money');
+    box.textContent = '';
+    const rows = [
+      [PRICE_NAME + ' (total)', money(PRICE)],
+      [L('Depósito hoy', 'Deposit today'), money(DEPOSIT)],
+      [L('Resto en tu cita', 'Balance at your visit'), money(BALANCE)],
+      [L('Retoque (opcional, aparte)', 'Touch-up (optional, separate)'), L(C.touchUp.es, C.touchUp.en)],
+    ];
+    rows.forEach(([label, value]) => {
+      const row = document.createElement('p');
+      const a = document.createElement('span');
+      const b = document.createElement('b');
+      a.textContent = label;
+      b.textContent = value;
+      row.append(a, b);
+      box.append(row);
+    });
+    const policy = C.policy && L(C.policy.es, C.policy.en);
+    if (policy) {
+      const p = document.createElement('p');
+      p.className = 'policy';
+      p.textContent = policy;
+      box.append(p);
+    }
+    const sum = $('pay-sum');
+    sum.textContent = '';
+    [SERVICE, formatSlot(st.date, st.min) + ` (${TZ_LABEL})`, ADDRESS, st.name + ' · ' + st.phone].forEach((text, i) => {
+      const p = document.createElement('p');
+      if (i === 0) { const b = document.createElement('b'); b.textContent = text; p.append(b); } else p.textContent = text;
+      sum.append(p);
+    });
+    $('pay-deposit').textContent = money(DEPOSIT);
+    $('pay-note').textContent = L(
+      `Terminas el depósito de ${money(DEPOSIT)} de forma segura en Square. Tu horario queda guardado mientras pagas.`,
+      `You finish the ${money(DEPOSIT)} deposit securely on Square. Your time is held while you pay.`,
+    );
+  }
+  function resetPayButton() {
+    $('pay-btn').disabled = false;
+    $('pay-btn').textContent = L(`Pagar depósito con Square · $${DEPOSIT}`, `Pay deposit with Square · $${DEPOSIT}`);
+  }
+  // Coming back from Square with the browser's back button.
+  window.addEventListener('pageshow', (e) => { if (e.persisted) resetPayButton(); });
+
+  $('pay-btn').addEventListener('click', async () => {
+    $('pay-err').textContent = '';
+    if (guard('pay') !== 'pay') { go('pay'); return; }
+    $('pay-btn').disabled = true;
+    $('pay-btn').textContent = L('Abriendo Square…', 'Opening Square…');
+    try {
+      const eid = eventId('ic');
+      const r = await api('/funnel/book', { ...contactBody(), type: 'procedure', date: st.date, min: st.min, eventId: eid });
+      if (r.checkoutUrl) {
+        track('InitiateCheckout', { content_name: SERVICE, currency: 'USD', value: DEPOSIT }, eid);
+        window.location.assign(r.checkoutUrl);
+        return;
+      }
+      if (r.thanksUrl) {
+        window.location.assign(r.thanksUrl);
+        return;
+      }
+      throw new Error(L('No se pudo abrir el pago.', 'Could not open payment.'));
+    } catch (err) {
+      resetPayButton();
+      if (!err.taken) {
+        $('pay-err').textContent = err.message;
+        return;
+      }
+      st.date = '';
+      st.min = null;
+      save();
+      if (at !== 'pay') return;
+      const loading = show('book');
+      history.replaceState({ s: 'book', d: depth }, '');
+      await loading;
+      if (at === 'book') $('book-err').textContent = L('Ese horario se acaba de ocupar. Elige otro.', 'That time was just taken. Pick another one.');
+    }
+  });
+
+  /* —— Free call: confirm, done —— */
+  function callWhenText(c) {
+    if (c.callDate && c.callMin != null) return formatSlot(c.callDate, c.callMin) + ` (${TZ_LABEL})`;
+    if (c.win != null) return L('Horario preferido: ', 'Preferred window: ') + WINDOWS[c.win];
+    return '';
+  }
+  function renderConfirm() {
+    $('cf-title').textContent = L(`¿A qué número te llama ${SETTER}?`, `What number should ${SETTER} call?`);
+    $('cf-when').textContent = callWhenText(st);
+    $('cf-phone').textContent = st.phone;
+    $('cf-err').textContent = '';
+    $('cf-submit').textContent = hasCallSlot() ? L('Confirmar mi llamada gratis', 'Confirm my free call') : L('Pedir mi llamada gratis', 'Request my free call');
+  }
+
+  $('cf-submit').addEventListener('click', async () => {
+    if (at !== 'confirm') return;
+    if (st.call) { go('done'); return; }
+    const btn = $('cf-submit');
+    const prev = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = L('Confirmando…', 'Confirming…');
+    const slot = hasCallSlot();
+    let caller = '';
+    try {
+      if (slot) {
+        const eid = eventId('sc');
+        const r = await api('/funnel/book', { ...contactBody(), type: 'consult_phone', date: st.callDate, min: st.callMin, eventId: eid });
+        track('Schedule', { content_name: SERVICE }, eid);
+        try { caller = new URL(r.thanksUrl).searchParams.get('c') || ''; } catch {}
+      } else {
+        await saveLead(); // again, now with her preferred window in the answers
+      }
+      st.call = {
+        name: st.name, phone: st.phone, sms: st.sms,
+        callDate: slot ? st.callDate : '', callMin: slot ? st.callMin : null, win: slot ? null : st.win,
+      };
+      save();
+      if (THANKS) {
+        // The confirmation page: her time, calendar buttons and exactly what happens next.
+        const p = new URLSearchParams({ t: slot ? 'call' : 'req', n: st.name.split(' ')[0] || '' });
+        if (slot) { p.set('d', st.callDate); p.set('m', String(st.callMin)); }
+        else if (st.win != null) p.set('w', String(st.win));
+        if (st.sms) p.set('s', '1');
+        if (caller && caller !== '-') p.set('c', caller);
+        window.location.assign(THANKS + '?' + p.toString());
+        return;
+      }
+      if (at === 'confirm') go('done');
+    } catch (err) {
+      if (!err.taken) {
+        $('cf-err').textContent = err.message;
+        return;
+      }
+      st.callDate = '';
+      st.callMin = null;
+      save();
+      if (at !== 'confirm') return;
+      const loading = show('book');
+      history.replaceState({ s: 'book', d: depth }, '');
+      await loading;
+      if (at === 'book') $('book-err').textContent = L('Esa hora se acaba de ocupar. Elige otra.', 'That call time was just taken. Pick another one.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = prev;
+    }
+  });
+
+  function renderDone() {
+    const c = st.call;
+    const first = (c.name || '').split(' ')[0] || '';
+    const isSlot = c.callDate && c.callMin != null;
+    $('done-title').textContent = isSlot
+      ? L(`¡Listo${first ? ', ' + first : ''}! Tu llamada quedó apartada`, `All set${first ? ', ' + first : ''} · call booked`)
+      : L(`¡Listo${first ? ', ' + first : ''}! Recibimos tu solicitud`, `All set${first ? ', ' + first : ''} · request received`);
+    $('done-when').textContent = callWhenText(c);
+    const promo = C.callPromo ? L(` (promo ${C.callPromo})`, ` (${C.callPromo} special)`) : '';
+    const caller = SELF ? ARTIST : L(`${SETTER}, del equipo de ${ARTIST},`, `${SETTER} from ${ARTIST}’s team`);
+    $('done-desc').textContent = isSlot
+      ? L(`${caller} te llamará a tu celular (${c.phone}) para tu consulta gratis de 15 min${promo}.`, `${caller} will call you at ${c.phone} for your free 15-min consultation${promo}.`)
+      : L(`${caller} se comunicará pronto al ${c.phone} para coordinar tu llamada gratis.`, `${caller} will reach out to ${c.phone} soon to schedule your free consultation.`);
+    const answer = L('Contesta aunque no conozcas el número del estudio.', 'Please answer even if you don’t recognize the studio number.');
+    $('done-fine').textContent = isSlot && c.sms ? L('Te llega confirmación por SMS. ', 'Watch for a confirmation text. ') + answer : answer;
+    $('done-book').hidden = CALL_ONLY || oldPigment();
+    $('done-book').textContent = L(`¿Quieres apartar tu cita ya con ${money(DEPOSIT)}? Ver horarios →`, `Want to book your appointment now with ${money(DEPOSIT)}? See times →`);
+  }
+  $('done-book').addEventListener('click', () => {
+    st.alsoBook = true;
+    st.preferCall = false;
+    save();
+    go('book');
+  });
+
+  /* —— Page text from config (one source of truth) —— */
+  document.querySelectorAll('[data-fill]').forEach((el) => {
+    const k = el.dataset.fill;
+    if (k === 'hero') {
+      el.textContent = DISC
+        ? L(`¡Felicidades, reclamaste ${money(DISC)} de descuento en cejas Ombré!`, `Congrats on claiming ${money(DISC)} off Ombré brows!`)
+        : L('¡Felicidades, reclamaste tu precio especial en cejas Ombré!', 'Congrats on claiming your special price on Ombré brows!');
+    }
+  });
+
+  // Back from a cancelled Square checkout (the Worker sends her to ?cancelado=1), or a refresh: resume where she was.
+  const cancelled = /[?&]cancelado=1\b/.test(location.search);
+  if (cancelled) history.replaceState(null, '', location.pathname + location.hash);
+  const start = cancelled && st.leadSaved && hasProcSlot() && !callPath() ? 'pay' : firstOpen();
+  show(start);
+  history.replaceState({ s: at, d: 0 }, '');
+})();

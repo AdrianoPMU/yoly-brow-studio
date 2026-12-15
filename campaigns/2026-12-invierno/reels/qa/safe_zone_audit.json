@@ -5,7 +5,7 @@
     "left": 40,
     "right": 918
   },
-  "checked": 303,
+  "checked": 245,
   "violations": [],
   "ads": [
     {
@@ -93,10 +93,10 @@
       "voice_bed_gap_lu": 23.94,
       "qa": [
         "gift_1_hook.jpg",
-        "gift_2_result-2.jpg",
+        "gift_2_result-4.jpg",
         "gift_3_presenter.jpg",
-        "gift_4_gift_result_a.jpg",
-        "gift_5_reaccion.jpg",
+        "gift_4_ba1_before.jpg",
+        "gift_5_ba1_after.jpg",
         "gift_6_offer_gift_b_end.jpg"
       ],
       "segments": [
@@ -110,7 +110,7 @@
           "t0": 2.99,
           "t1": 5.73,
           "clip": "2A",
-          "vis": "result-2.mp4"
+          "vis": "result-4.mp4"
         },
         {
           "t0": 5.74,
@@ -122,13 +122,13 @@
           "t0": 7.9,
           "t1": 9.4,
           "clip": "2B",
-          "vis": "gift_result_a"
+          "vis": "ba1_before"
         },
         {
           "t0": 9.41,
           "t1": 12.03,
           "clip": "2B",
-          "vis": "reaccion.mp4"
+          "vis": "ba1_after"
         },
         {
           "t0": 12.02,
@@ -176,8 +176,7 @@
         "giveaway_2_result-4.jpg",
         "giveaway_3_presenter.jpg",
         "giveaway_4_gv_result_a.jpg",
-        "giveaway_5_result-3.jpg",
-        "giveaway_6_end_giveaway_end.jpg"
+        "giveaway_5_end_giveaway_end.jpg"
       ],
       "segments": [
         {
@@ -214,7 +213,7 @@
           "t0": 16.18,
           "t1": 20.67,
           "clip": "3C",
-          "vis": "result-3.mp4"
+          "vis": "result-4.mp4"
         },
         {
           "t0": 20.68,
@@ -238,8 +237,7 @@
         "giveaway_ad_2_result-4.jpg",
         "giveaway_ad_3_presenter.jpg",
         "giveaway_ad_4_gv_result_a.jpg",
-        "giveaway_ad_5_result-3.jpg",
-        "giveaway_ad_6_end_giveaway_ad_end.jpg"
+        "giveaway_ad_5_end_giveaway_ad_end.jpg"
       ],
       "segments": [
         {
@@ -276,7 +274,7 @@
           "t0": 14.2,
           "t1": 16.13,
           "clip": "3E",
-          "vis": "result-3.mp4"
+          "vis": "result-4.mp4"
         },
         {
           "t0": 16.14,
@@ -286,5 +284,6 @@
         }
       ]
     }
-  ]
+  ],
+  "note": "winter (reel 1) not re-rendered on 2026-12-04; its entry is kept from the previous full render."
 }
