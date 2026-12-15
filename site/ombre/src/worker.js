@@ -1,3 +1,6 @@
+// Apple Pay on the deposit form: Square's domain verification file, served byte for byte at the well-known path.
+const APPLE_PAY_PATH = '/.well-known/apple-developer-merchantid-domain-association';
+
 const RESERVA = '/f/yoly-brow-studio/reserva';
 const OWN_HOST = /(^|\.)yolybrowstudio\.com$/i;
 
@@ -26,6 +29,12 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
+
+    if (path === APPLE_PAY_PATH) {
+      const file = await env.ASSETS.fetch(new Request(new URL('/apple-pay/apple-developer-merchantid-domain-association', url.origin)));
+      if (file.status !== 200) return new Response('Not found', { status: 404 });
+      return new Response(file.body, { status: 200, headers: { 'content-type': 'application/octet-stream', 'cache-control': 'public, max-age=300' } });
+    }
 
     if (path === RESERVA || path.startsWith(RESERVA + '/')) {
       // A cancelled checkout that returns to this domain goes back to the promo page.

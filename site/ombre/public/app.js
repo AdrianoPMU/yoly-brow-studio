@@ -85,13 +85,50 @@
     call: null, // her booked (or requested) call: no second one in this session
     alsoBook: false, // she has a call and still chose to pay the deposit
     notify: null, // pregnant / nursing: she asked to be told later
+    hold: null, // her held time while she pays: { date, min, who, at, checkoutUrl, square } (so going back and forth never books twice)
   };
   try {
     const raw = JSON.parse(sessionStorage.getItem(KEY) || 'null');
     if (raw && typeof raw === 'object') st = { ...st, ...raw, a: raw.a || {} };
   } catch {}
+  let at = ''; // 'q:<id>' | 'contact' | 'book' | 'pay' | 'confirm' | 'no' | 'done'
+  let depth = 0;
+  // The server frees an unpaid hold at 45 minutes and refuses to charge a minute before: a hold is reused for 42.
+  const HOLD_REUSE_MS = 42 * 60 * 1000;
+  // What the payment screen needs lives ALSO in localStorage for those 42 minutes: coming back from Cash App (or any app that
+  // opens this page in another tab, where sessionStorage is empty) must not lose her place or her hold. Cleared once she pays.
+  const HOLD_KEY = KEY + '_hold';
+  const HELD_FIELDS = ['a', 'name', 'phone', 'email', 'sms', 'leadSaved', 'date', 'min', 'preferCall', 'alsoBook', 'hold'];
+  const holdAlive = (h) => !!(h && typeof h.at === 'number' && Date.now() - h.at < HOLD_REUSE_MS);
+  const clearKept = () => { try { localStorage.removeItem(HOLD_KEY); } catch {} };
+  // Her health answer (pregnancy / breastfeeding) is never written to localStorage. Only her other answers are kept; she can only be
+  // on the payment screen if that answer was the "fit" one (No), so a restored page gets that back, never the stored answer.
+  const HEALTH_ANSWERS = ['preg'];
+  const keptAnswers = () => { const a = { ...(st.a || {}) }; HEALTH_ANSWERS.forEach((k) => { delete a[k]; }); return a; };
+  try {
+    if (!st.leadSaved) { // a fresh session (another tab, or the browser came back from another app): pick up where she was
+      const kept = JSON.parse(localStorage.getItem(HOLD_KEY) || 'null');
+      if (kept && kept.st && kept.st.leadSaved && typeof kept.at === 'number' && Date.now() - kept.at < HOLD_REUSE_MS) st = { ...st, ...kept.st, a: { ...(kept.st.a || {}), preg: 0 }, keptAt: kept.at };
+      else if (kept) clearKept();
+    }
+  } catch {}
+  let paidDone = false; // she paid: nothing is kept any more
   const save = () => {
     try { sessionStorage.setItem(KEY, JSON.stringify(st)); } catch {}
+    try {
+      if (!paidDone && st.leadSaved && st.a && st.a.preg !== 1 && (at === 'pay' || holdAlive(st.hold))) {
+        // The 42 minutes count from the first time it was kept (or from the hold's own start): saving again never restarts them.
+        let first = Date.now();
+        try { const prev = JSON.parse(localStorage.getItem(HOLD_KEY) || 'null'); if (holdAlive(prev)) first = prev.at; } catch {}
+        if (holdAlive({ at: st.keptAt })) first = st.keptAt; // leaving the payment screen clears the copy, coming back must not restart the clock
+        if (st.hold && typeof st.hold.at === 'number') first = st.hold.at;
+        st.keptAt = first;
+        try { sessionStorage.setItem(KEY, JSON.stringify(st)); } catch {}
+        const kept = Object.fromEntries(HELD_FIELDS.map((k) => [k, st[k]]));
+        kept.a = keptAnswers();
+        localStorage.setItem(HOLD_KEY, JSON.stringify({ at: first, st: kept }));
+      } else clearKept();
+    } catch {}
   };
 
   const areaDef = () => AREA_DEFS[AREAS[st.a.area]] || AREA_DEFS[AREAS[0]] || AREA_DEFS.cejas;
@@ -219,7 +256,7 @@
     let r;
     const ctl = new AbortController();
     // 15 s for the lead and the slots; /funnel/book (Square checkout, calendar) gets 45 s. C.apiTimeoutMs / C.bookTimeoutMs: test overrides.
-    const limit = path.startsWith('/funnel/book') ? Number(C.bookTimeoutMs) || 45000 : Number(C.apiTimeoutMs) || 15000;
+    const limit = path.startsWith('/funnel/book') || path.startsWith('/funnel/pay') ? Number(C.bookTimeoutMs) || 45000 : Number(C.apiTimeoutMs) || 15000;
     const timer = setTimeout(() => ctl.abort(), limit);
     try {
       r = await fetch(API + path, {
@@ -241,6 +278,8 @@
       const err = new Error(data.error || L('Algo falló. Intenta de nuevo.', 'Something went wrong. Try again.'));
       err.taken = !!data.taken;
       err.soft = r.status >= 500; // server trouble: not her fault, let her through
+      err.status = r.status;
+      err.data = data;
       throw err;
     }
     return data;
@@ -292,8 +331,6 @@
 
   /* —— Screens —— */
   const SCREENS = ['q', 'contact', 'book', 'pay', 'confirm', 'no', 'done'];
-  let at = ''; // 'q:<id>' | 'contact' | 'book' | 'pay' | 'confirm' | 'no' | 'done'
-  let depth = 0;
 
   function firstOpen() {
     if (notFit()) return 'no';
@@ -377,8 +414,8 @@
       setProgress(96, L(`Depósito · $${DEPOSIT}`, `Deposit · $${DEPOSIT}`), true);
       if (EXP_OBJ) EXP_OBJ.log('deposit_open');
       $('pay-err').textContent = '';
-      resetPayButton();
       renderPay();
+      preparePay();
     } else if (s === 'confirm') {
       setProgress(96, L(`Confirma tu llamada con ${SETTER}`, `Confirm your call with ${SETTER}`), true);
       renderConfirm();
@@ -786,10 +823,11 @@
   function renderPay() {
     const box = $('money');
     box.textContent = '';
+    const dep = depositNow();
     const rows = [
       [PRICE_NAME + ' (total)', money(PRICE)],
-      [L('Depósito hoy', 'Deposit today'), money(DEPOSIT)],
-      [L('Resto en tu cita', 'Balance at your visit'), money(BALANCE)],
+      [L('Depósito hoy', 'Deposit today'), moneyF(dep)],
+      [L('Resto en tu cita', 'Balance at your visit'), moneyF(Math.max(0, PRICE - dep))],
       [L('Retoque (opcional, aparte)', 'Touch-up (optional, separate)'), L(C.touchUp.es, C.touchUp.en)],
     ];
     rows.forEach(([label, value]) => {
@@ -815,52 +853,478 @@
       if (i === 0) { const b = document.createElement('b'); b.textContent = text; p.append(b); } else p.textContent = text;
       sum.append(p);
     });
-    $('pay-deposit').textContent = money(DEPOSIT);
+    $('pay-deposit').textContent = moneyF(dep);
+    // True in both modes: the form on this page and Square's own page (the backup) charge exactly the deposit, no tax or fees on top.
     $('pay-note').textContent = L(
-      `Terminas el depósito de ${money(DEPOSIT)} de forma segura en Square. Tu horario queda guardado mientras pagas.`,
-      `You finish the ${money(DEPOSIT)} deposit securely on Square. Your time is held while you pay.`,
+      `Pagas seguro con Square: exactamente ${moneyF(dep)}, sin cargos extra. Tu horario se aparta cuando tocas Pagar y queda guardado mientras terminas.`,
+      `You pay securely with Square: exactly ${moneyF(dep)}, no extra charges. Your time is held when you tap Pay and stays held while you finish.`,
     );
   }
-  function resetPayButton() {
-    $('pay-btn').disabled = false;
-    $('pay-btn').textContent = L(`Pagar depósito con Square · $${DEPOSIT}`, `Pay deposit with Square · $${DEPOSIT}`);
-  }
-  // Coming back from Square with the browser's back button.
-  window.addEventListener('pageshow', (e) => { if (e.persisted) resetPayButton(); });
+  /* —— Deposit paid inside this page (Square Web Payments SDK) ——
+   * Opening this screen only MOUNTS the form (GET /funnel/payconfig: nothing is held yet): wallets on top (Apple Pay, Google Pay,
+   * Afterpay, and Cash App Pay only when config.js says cashAppPay: true), then the card form, then "Pagar $X".
+   * Her time is held, and InitiateCheckout fires (browser and server), on her FIRST payment tap (POST /funnel/book, as it always
+   * was). The server then charges (POST /funnel/pay) exactly the deposit it holds for her, with this studio's own Square account.
+   * If the SDK can't load or start, or the server asks for it, the hosted Square link is the fallback: also exactly the deposit. */
+  const SQ_SCRIPT = { production: 'https://web.squarecdn.com/v1/square.js', sandbox: 'https://sandbox.web.squarecdn.com/v1/square.js' };
+  const CASH_APP = C.cashAppPay === true; // OFF until tested on a real phone (config.js: cashAppPay: true)
+  const EMB = { built: false, payments: null, card: null, sdk: null, building: null, cfg: null, cfgLoaded: false, shownCents: 0 };
+  let payMode = 'loading'; // 'loading' | 'card' | 'fallback' | 'retry' | 'confirming'
+  let payRun = 0; // the newest prepare wins
+  let paying = false;
+  let pending = null; // a charge whose answer was lost or unclear: the same card token is sent again, so it is never charged twice
+  let holdRun = null; // the hold being made right now (two taps share it)
 
-  $('pay-btn').addEventListener('click', async () => {
-    $('pay-err').textContent = '';
-    if (guard('pay') !== 'pay') { go('pay'); return; }
-    $('pay-btn').disabled = true;
-    $('pay-btn').textContent = L('Abriendo Square…', 'Opening Square…');
-    try {
-      const eid = eventId('ic');
-      const r = await api('/funnel/book', { ...contactBody(), type: 'procedure', date: st.date, min: st.min, eventId: eid });
-      if (r.checkoutUrl) {
-        track('InitiateCheckout', { content_name: SERVICE, currency: 'USD', value: DEPOSIT }, eid);
-        window.location.assign(r.checkoutUrl);
-        return;
-      }
-      if (r.thanksUrl) {
-        window.location.assign(r.thanksUrl);
-        return;
-      }
+  // What she is shown: the server's deposit (payconfig, then the hold's own answer), else config.js.
+  const heldCents = () => (st.hold && st.hold.square && st.hold.square.amountCents > 0 ? st.hold.square.amountCents
+    : EMB.shownCents > 0 ? EMB.shownCents : DEPOSIT * 100);
+  const depositNow = () => heldCents() / 100;
+  const moneyF = (n) => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
+  const heldMoney = () => moneyF(depositNow());
+  const who = () => st.phone.replace(/\D/g, '').slice(-10) + '|' + (st.email || '').toLowerCase();
+  // A charge whose answer was lost or unclear (202, a timeout, a server error): kept on the hold (and so across a reload) for a few
+  // minutes after the last sign of it. While it lasts the hosted checkout is never offered, whatever an error says.
+  const DOUBT_MS = 4 * 60 * 1000;
+  const inDoubt = () => !!(st.hold && typeof st.hold.doubt === 'number' && Date.now() - st.hold.doubt < DOUBT_MS);
+  const setDoubt = (on) => { if (!st.hold) return; if (on) st.hold.doubt = Date.now(); else delete st.hold.doubt; save(); };
+  const holdFresh = () => !!(st.hold && st.hold.date === st.date && st.hold.min === st.min && st.hold.who === who() && st.hold.checkoutUrl && holdAlive(st.hold));
+
+  function mountPayShell() {
+    const box = document.createElement('div');
+    box.id = 'pay-embed';
+    box.hidden = true;
+    box.innerHTML =
+      '<div class="pay-wallets" id="pay-wallets" hidden>' +
+        '<div id="pay-apple" class="wallet wallet-apple" role="button" tabindex="0" aria-label="Apple Pay" hidden></div>' +
+        '<div id="pay-google" class="wallet" hidden></div>' +
+        '<div id="pay-cash" class="wallet" hidden></div>' +
+        '<div id="pay-after" class="wallet" hidden></div>' +
+        '<p class="pay-or"><span>' + L('o paga con tarjeta', 'or pay with a card') + '</span></p>' +
+      '</div>' +
+      '<div id="pay-card" class="pay-card"></div>';
+    $('pay-err').parentNode.insertBefore(box, $('pay-err'));
+  }
+  mountPayShell();
+
+  // Trust signals under the pay button (like the competitor's "Secure, encrypted checkout · Rated 5.0"). Only true claims:
+  // the page is HTTPS, card data goes straight into Square's encrypted fields (we only get a token), the server checks the
+  // payment with Square before confirming, and the rating line is copied from this page's own Google line when it has one.
+  function mountTrust() {
+    const box = document.createElement('div');
+    box.className = 'pay-trust';
+    const rate = document.querySelector('.v8-rate');
+    const rateTxt = rate ? rate.textContent.replace(/★/g, '').trim() : '';
+    const row = (icon, txt) => '<p class="trust-row"><span class="trust-ic" aria-hidden="true">' + icon + '</span><span>' + txt + '</span></p>';
+    box.innerHTML =
+      row('🔒', L('<b>Pago seguro y encriptado (SSL)</b>, procesado por Square', '<b>Secure, encrypted checkout (SSL)</b>, processed by Square')) +
+      row('✓', L('<b>Pago verificado al instante</b>: tu cita queda confirmada', '<b>Payment verified instantly</b>: your appointment is confirmed')) +
+      row('🛡️', L('Nunca vemos ni guardamos los datos de tu tarjeta', 'We never see or store your card details')) +
+      (rateTxt ? row('<span class="trust-stars">★★★★★</span>', rateTxt) : '') +
+      '<p class="trust-cards" aria-label="' + L('Tarjetas aceptadas', 'Cards accepted') + '"><span>VISA</span><span>Mastercard</span><span>AMEX</span><span>Discover</span></p>';
+    const btn = $('pay-btn');
+    btn.parentNode.insertBefore(box, btn.nextSibling);
+  }
+  mountTrust();
+
+  // One place paints the button, so a token that arrives mid-charge (Cash App) or a late "ready" can never re-enable it.
+  function paintBtn() {
+    const btn = $('pay-btn');
+    const busy = paying || payMode === 'loading' || payMode === 'confirming';
+    btn.disabled = busy;
+    btn.classList.toggle('busy', busy);
+    btn.textContent = paying ? L('Procesando tu pago…', 'Processing your payment…')
+      : payMode === 'loading' ? L('Preparando tu pago…', 'Setting up your payment…')
+      : payMode === 'confirming' ? L('Confirmando tu pago…', 'Confirming your payment…')
+      : payMode === 'fallback' ? L(`Pagar depósito con Square · ${heldMoney()}`, `Pay deposit with Square · ${heldMoney()}`)
+      : payMode === 'retry' ? L('Intentar otra vez', 'Try again')
+      : pending ? L('Revisar mi pago', 'Check my payment')
+      : L(`Pagar ${heldMoney()}`, `Pay ${heldMoney()}`);
+  }
+  function setPayMode(mode) {
+    payMode = mode;
+    paintBtn();
+    $('pay-embed').hidden = mode === 'fallback' || mode === 'retry' || !EMB.built;
+  }
+  function payBusy(on) {
+    paying = on;
+    paintBtn();
+  }
+  function refreshAmount() {
+    if (at === 'pay') renderPay();
+    paintBtn();
+  }
+
+  function loadSquare(env) {
+    if (window.Square) return Promise.resolve();
+    if (EMB.sdk) return EMB.sdk;
+    EMB.sdk = new Promise((resolve, reject) => {
+      const el = document.createElement('script');
+      const timer = setTimeout(() => { EMB.sdk = null; reject(new Error('sdk timeout')); }, 12000);
+      el.src = SQ_SCRIPT[env === 'sandbox' ? 'sandbox' : 'production'];
+      el.async = true;
+      el.onload = () => { clearTimeout(timer); window.Square ? resolve() : (EMB.sdk = null, reject(new Error('sdk missing'))); };
+      el.onerror = () => { clearTimeout(timer); EMB.sdk = null; reject(new Error('sdk blocked')); };
+      document.head.appendChild(el);
+    });
+    return EMB.sdk;
+  }
+
+  // Her details from the contact step, for the card's risk check and for Afterpay (it needs a buyer and billing details).
+  // One name only: the surname stays empty (never the same word twice).
+  function buyerInfo() {
+    const parts = (st.name || '').trim().split(/\s+/).filter(Boolean);
+    const digits = st.phone.replace(/\D/g, '').slice(-10);
+    return {
+      givenName: parts[0] || '', familyName: parts.slice(1).join(' '),
+      email: st.email || '', phone: digits.length === 10 ? '+1' + digits : '', countryCode: 'US',
+    };
+  }
+  function cardStyle() {
+    const cs = getComputedStyle(document.documentElement);
+    const v = (n, d) => cs.getPropertyValue(n).trim() || d;
+    const ink = v('--ink', '#111'), line = v('--line', '#D9D2C8'), rose = v('--rose', '#9E6356'), muted = v('--muted', '#4A4A4A');
+    // Square's card iframe only takes web-safe font names (no Inter, no quoted names), or attach() throws InvalidStylesError.
+    const font = 'Helvetica, Arial, sans-serif';
+    return {
+      '.input-container': { borderColor: line, borderRadius: '8px' },
+      '.input-container.is-focus': { borderColor: rose },
+      '.input-container.is-error': { borderColor: '#B42318' },
+      '.message-text': { color: muted },
+      '.message-icon': { color: muted },
+      '.message-text.is-error': { color: '#B42318' },
+      '.message-icon.is-error': { color: '#B42318' },
+      input: { backgroundColor: '#FFFFFF', color: ink, fontFamily: font, fontSize: '16px' },
+      'input::placeholder': { color: '#8A8580' },
+      'input.is-error': { color: '#B42318' },
+    };
+  }
+
+  // Builds the SDK once per page: the card (required) and each wallet that is available (optional).
+  function buildEmbedded(sq) {
+    if (EMB.built) return Promise.resolve();
+    if (EMB.building) return EMB.building;
+    EMB.building = (async () => {
+      await loadSquare(sq.env);
+      const payments = window.Square.payments(sq.applicationId, sq.locationId);
+      EMB.payments = payments;
+      $('pay-embed').hidden = false;
+      EMB.card = await payments.card({ style: cardStyle() });
+      await EMB.card.attach('#pay-card');
+      EMB.built = true;
+      const total = { amount: (sq.amountCents / 100).toFixed(2), label: L('Depósito', 'Deposit') };
+      const req = (extra) => payments.paymentRequest({ countryCode: 'US', currencyCode: 'USD', total, ...(extra || {}) });
+      const reveal = (id) => { $(id).hidden = false; $('pay-wallets').hidden = false; };
+      await Promise.all([
+        (async () => { // Apple Pay: Safari with a card in Wallet, and only on a domain registered with Square
+          const ap = await payments.applePay(req());
+          reveal('pay-apple');
+          const go = (e) => { e.preventDefault(); walletPay(ap); };
+          $('pay-apple').addEventListener('click', go);
+          $('pay-apple').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') go(e); });
+        })(),
+        (async () => {
+          const gp = await payments.googlePay(req());
+          await gp.attach('#pay-google', { buttonColor: 'black', buttonSizeMode: 'fill', buttonType: 'pay' });
+          reveal('pay-google');
+          $('pay-google').addEventListener('click', () => walletPay(gp));
+        })(),
+        (async () => {
+          if (!CASH_APP) return; // off by default: not shown, not built
+          // Cash App Pay returns her to this page on a phone: the page opens straight on the payment (?pago=cashapp), her hold
+          // is kept in localStorage, and the SDK finishes the payment.
+          const ca = await payments.cashAppPay(req(), { redirectURL: location.origin + location.pathname + '?pago=cashapp' });
+          await ca.attach('#pay-cash', { shape: 'semiround', width: 'full' });
+          reveal('pay-cash');
+          ca.addEventListener('ontokenization', (ev) => cashToken(ev.detail || {}));
+        })(),
+        (async () => { // Afterpay: needs the buyer and billing details, filled from the contact step
+          const b = buyerInfo();
+          const apReq = req({ requestShippingContact: true, billingContact: b, shippingContact: b });
+          apReq.addEventListener('afterpay_shippingaddresschanged', () => ({
+            shippingOptions: [{ id: 'sin-envio', label: L('Sin envío', 'No shipping'), amount: '0.00', total }],
+          }));
+          const af = await payments.afterpayClearpay(apReq);
+          await af.attach('#pay-after');
+          reveal('pay-after');
+          $('pay-after').addEventListener('click', () => walletPay(af));
+        })(),
+      ].map((p) => p.catch(() => null))); // a wallet that is not available here is simply not shown
+    })().finally(() => { EMB.building = null; });
+    return EMB.building;
+  }
+
+  function showPayError(msg, info) {
+    const el = $('pay-err');
+    el.textContent = msg || '';
+    el.classList.toggle('info', !!info);
+  }
+
+  // The hosted Square page: how it always worked. Used when the SDK can't start or the server asks for it.
+  // It charges exactly the same deposit (no tax on top), so the page can say so in both modes.
+  function useFallback(msg) {
+    // A charge whose answer we never got may have gone through: the hosted link would take a second payment. Never offered then.
+    if (inDoubt()) { showPayError(tx(WAIT_MSG), true); payBusy(false); setPayMode('retry'); return; }
+    if (msg) showPayError(msg);
+    setPayMode('fallback');
+  }
+  const FALLBACK_MSG = () => L(`No pudimos abrir el pago aquí. Puedes pagar los mismos ${heldMoney()}, sin cargos extra, en la página segura de Square.`, `We could not open the payment here. You can pay the same ${heldMoney()}, no extra charges, on Square’s secure page.`);
+
+  // Her time is held (and InitiateCheckout fires, browser and server) here, on her first payment tap: never when the screen opens.
+  async function holdTime() {
+    const eid = eventId('ic');
+    // Her earlier unpaid hold (another time, other contact details) is released by the server when this one is made.
+    const r = await api('/funnel/book', { ...contactBody(), type: 'procedure', date: st.date, min: st.min, eventId: eid });
+    if (!r.checkoutUrl) {
+      if (r.thanksUrl) { window.location.assign(r.thanksUrl); return 'redirected'; }
       throw new Error(L('No se pudo abrir el pago.', 'Could not open payment.'));
+    }
+    track('InitiateCheckout', { content_name: SERVICE, currency: 'USD', value: r.square && r.square.amountCents > 0 ? r.square.amountCents / 100 : DEPOSIT }, eid);
+    st.hold = { date: st.date, min: st.min, who: who(), at: Date.now(), checkoutUrl: r.checkoutUrl, square: r.square || null, appointmentId: r.appointmentId || '' };
+    save();
+    return st.hold;
+  }
+  // The hold she has, or a new one. Two taps at once share one call. Returns the hold, 'redirected', or null (an error was shown).
+  async function ensureHold() {
+    if (holdFresh()) return st.hold;
+    if (!holdRun) holdRun = holdTime().finally(() => { holdRun = null; });
+    try {
+      return await holdRun;
     } catch (err) {
-      resetPayButton();
-      if (!err.taken) {
-        $('pay-err').textContent = err.message;
+      if (err.taken) { await backToCalendar(L('Ese horario se acaba de ocupar. Elige otro.', 'That time was just taken. Pick another one.')); return null; }
+      showPayError(err.message, !!(err.data && err.data.unconfirmed));
+      return null;
+    }
+  }
+  // The server held her time but gave no payment form data (her Square isn't ready): the backup link, before any card is used.
+  function noSquare(h) {
+    if (h.square && h.square.paymentId) return false;
+    useFallback(L(`No pudimos abrir el pago aquí. Puedes pagar los mismos ${heldMoney()}, sin cargos extra, en la página segura de Square.`, `We could not open the payment here. You can pay the same ${heldMoney()}, no extra charges, on Square’s secure page.`));
+    return true;
+  }
+  // The server's own amount for her payment can differ from what the form showed (a code, a price test): she sees it before any
+  // charge. The wallets were mounted with the old total, so they are hidden for this payment: the card form shows the new amount.
+  function amountChanged(h) {
+    const c = h.square && h.square.amountCents;
+    if (!(c > 0)) return false;
+    const shown = EMB.shownCents || DEPOSIT * 100;
+    if (c === shown) return false;
+    EMB.shownCents = c;
+    $('pay-wallets').hidden = true;
+    refreshAmount();
+    showPayError(L(`El depósito de tu cita es ${heldMoney()}. Revisa el monto y toca Pagar otra vez.`, `The deposit for your booking is ${heldMoney()}. Check the amount and tap Pay again.`));
+    return true;
+  }
+
+  // The SDK data (public ids and the deposit) without holding anything.
+  async function sdkConfig() {
+    if (EMB.cfgLoaded) return EMB.cfg;
+    const r = await api('/funnel/payconfig?studio=' + encodeURIComponent(C.studio) + '&funnel=' + encodeURIComponent(C.funnel));
+    EMB.cfg = r && r.square && r.square.applicationId && r.square.locationId ? r.square : null;
+    EMB.cfgLoaded = true;
+    if (EMB.cfg && EMB.cfg.amountCents > 0) EMB.shownCents = EMB.cfg.amountCents;
+    return EMB.cfg;
+  }
+
+  async function preparePay() {
+    const run = ++payRun;
+    showPayError('');
+    if (CALL_ONLY || guard('pay') !== 'pay') return;
+    save(); // she is on the payment screen: kept for the trip to another app and back
+    setPayMode('loading');
+    try {
+      const sq = await sdkConfig();
+      if (run !== payRun || at !== 'pay') return;
+      if (!sq) { refreshAmount(); useFallback(); return; }
+      refreshAmount();
+      try { await buildEmbedded(sq); } catch { useFallback(); return; }
+      if (run !== payRun || at !== 'pay') return;
+      setPayMode('card');
+    } catch (err) {
+      if (run !== payRun) return;
+      // /payconfig failed or timed out (or the form could not start): the backup link is the way, not a lone "try again".
+      useFallback(FALLBACK_MSG());
+    }
+  }
+
+  async function backToCalendar(msg) {
+    st.date = '';
+    st.min = null;
+    st.hold = null;
+    pending = null;
+    payBusy(false);
+    save();
+    if (at !== 'pay') return;
+    const loading = show('book');
+    history.replaceState({ s: 'book', d: depth }, '');
+    await loading;
+    if (at === 'book') $('book-err').textContent = msg;
+  }
+
+  // Square tokenizes the card or the wallet; the server charges. The amount is never sent: the server reads it from its own payment.
+  // The hold is started in the same tap (Apple Pay must tokenize inside the tap itself) and awaited once the token is there.
+  async function walletPay(source) {
+    if (paying || payMode !== 'card') return;
+    if (pending) { resubmit(); return; }
+    payBusy(true);
+    showPayError('');
+    const holdP = ensureHold();
+    let tr;
+    try { tr = await source.tokenize(); } catch { tr = { status: 'Error' }; }
+    if (!tr || tr.status !== 'OK') {
+      await holdP;
+      payBusy(false);
+      if (tr && tr.status !== 'Cancel' && tr.status !== 'Abort') showPayError(L('No se pudo completar con ese método. Prueba con tarjeta.', 'That payment method could not finish. Try a card.'));
+      return;
+    }
+    await payWithToken(holdP, tr.token);
+  }
+
+  async function cardPay() {
+    if (paying || payMode !== 'card' || !EMB.card) return;
+    if (pending) { resubmit(); return; }
+    payBusy(true);
+    showPayError('');
+    const h = await ensureHold();
+    if (!h || h === 'redirected') { payBusy(false); return; }
+    if (noSquare(h) || amountChanged(h)) { payBusy(false); return; }
+    let tr;
+    try {
+      tr = await EMB.card.tokenize({
+        amount: (heldCents() / 100).toFixed(2), currencyCode: 'USD', intent: 'CHARGE', customerInitiated: true, sellerKeyedIn: false,
+        billingContact: buyerInfo(),
+      });
+    } catch { tr = { status: 'Error' }; }
+    if (!tr || tr.status !== 'OK') {
+      payBusy(false);
+      showPayError(L('Revisa los datos de tu tarjeta e intenta otra vez.', 'Check your card details and try again.'));
+      return;
+    }
+    await chargeToken(tr.token);
+  }
+
+  // A wallet token is ready: the hold (started with the tap) must be there and the amount unchanged before anything is charged.
+  async function payWithToken(holdP, token) {
+    const h = await holdP;
+    if (!h || h === 'redirected') { payBusy(false); return; }
+    if (noSquare(h) || amountChanged(h)) { payBusy(false); return; }
+    await chargeToken(token);
+  }
+  // Cash App Pay (only when enabled): its token arrives on its own, after the phone round trip.
+  async function cashToken(d) {
+    if (d.tokenResult && d.tokenResult.status === 'OK') {
+      if (!paying) payBusy(true);
+      showPayError('');
+      await payWithToken(ensureHold(), d.tokenResult.token);
+    } else if (d.error) showPayError(L('No pudimos completar el pago con Cash App. Prueba con tarjeta.', 'We could not finish the Cash App payment. Try a card.'));
+  }
+
+  function resubmit() { if (pending) { payBusy(true); chargeToken(pending.sourceId); } }
+
+  // Square did not give a clear answer: the money may have moved. She is told so, never "done", and the page checks the payment
+  // for a while (the same check the thank-you page makes). The same card token is the only one that can be resent.
+  const WAIT_MSG = T('Estamos confirmando tu pago con el banco, no pagues otra vez. Te escribimos en cuanto quede.', 'We are confirming your payment with the bank, do not pay again. We will text you as soon as it clears.');
+  let confirmRun = 0;
+  function waitForPayment(thanksUrl, serverMsg) {
+    const run = ++confirmRun;
+    showPayError(serverMsg || tx(WAIT_MSG), true);
+    payBusy(false);
+    let q = null;
+    try { q = new URL(thanksUrl, location.href).searchParams; } catch {}
+    if (!q || !q.get('a') || !q.get('p')) { setPayMode('card'); return; }
+    setPayMode('confirming');
+    const every = Number(C.confirmPollMs) || 5000;
+    let n = 0;
+    const tick = async () => {
+      if (run !== confirmRun || at !== 'pay') return;
+      n++;
+      try {
+        const r = await api('/funnel/confirm', { studio: C.studio, funnel: C.funnel, appointmentId: q.get('a'), paymentToken: q.get('p'), url: location.href, fbp: cookie('_fbp'), fbc: cookie('_fbc') });
+        if (r && r.status === 'paid') { pending = null; finishPaid(thanksUrl); return; }
+      } catch {}
+      if (run !== confirmRun || at !== 'pay') return;
+      if (n >= 24) { setPayMode('card'); return; } // two minutes: she can tap "Revisar mi pago" (the same token, never a second charge)
+      setTimeout(tick, every);
+    };
+    setTimeout(tick, every);
+  }
+  function finishPaid(thanksUrl) {
+    confirmRun++;
+    paidDone = true;
+    st.hold = null;
+    save();
+    clearKept();
+    $('pay-btn').textContent = L('¡Listo! Confirmando tu cita…', 'Done! Confirming your booking…');
+    window.location.assign(thanksUrl);
+  }
+
+  async function chargeToken(sourceId) {
+    if (!st.hold || !st.hold.square) { payBusy(false); useFallback(); return; }
+    showPayError('');
+    if (!paying) payBusy(true);
+    pending = { sourceId };
+    const b = buyerInfo();
+    try {
+      const r = await api('/funnel/pay', {
+        studio: C.studio, funnel: C.funnel, paymentId: st.hold.square.paymentId, sourceId, lang: EN ? 'en' : 'es',
+        buyer: { givenName: b.givenName, familyName: b.familyName, email: b.email },
+      });
+      if (r.unconfirmed || r.ok === false) { setDoubt(true); waitForPayment(r.thanksUrl, r.error); return; }
+      pending = null;
+      setDoubt(false);
+      if (r.thanksUrl) { finishPaid(r.thanksUrl); return; }
+      throw new Error(L('No pudimos confirmar tu pago.', 'We could not confirm your payment.'));
+    } catch (err) {
+      const d = err.data || {};
+      if (d.fallback) {
+        if (inDoubt()) { payBusy(false); showPayError(tx(WAIT_MSG), true); setPayMode('card'); return; } // a charge may be in flight: the token stays, no hosted link
+        pending = null; payBusy(false); useFallback(FALLBACK_MSG()); return;
+      }
+      if (d.expired || err.status === 404) {
+        await backToCalendar(L('Se acabó el tiempo para apartar ese horario. Elige tu horario otra vez y paga enseguida.', 'The time to hold that slot ran out. Pick your time again and pay right away.'));
         return;
       }
-      st.date = '';
-      st.min = null;
-      save();
-      if (at !== 'pay') return;
-      const loading = show('book');
-      history.replaceState({ s: 'book', d: depth }, '');
-      await loading;
-      if (at === 'book') $('book-err').textContent = L('Ese horario se acaba de ocupar. Elige otro.', 'That time was just taken. Pick another one.');
+      if (err.status === 429 || d.busy) {
+        // Too many tries, or a charge already open: nothing new is sent. The same token stays, so the next tap resends THIS charge.
+        payBusy(false); showPayError(err.message); return;
+      }
+      if (err.status && err.status < 500) {
+        // Declined or refused: nothing was charged. She can try another card.
+        pending = null; setDoubt(false); payBusy(false); showPayError(err.message); return;
+      }
+      // No answer (connection, timeout, server): the charge may have gone through. The same card token is sent again on
+      // the next tap and Square returns the first result, so she is never charged twice. No hosted link meanwhile (inDoubt).
+      setDoubt(true);
+      payBusy(false);
+      showPayError(L(
+        'No pudimos confirmar tu pago. Toca "Revisar mi pago": no se cobra dos veces. Si te llega un texto de confirmación, ya quedó.',
+        'We could not confirm your payment. Tap "Check my payment": you are never charged twice. If you get a confirmation text, it went through.',
+      ));
     }
+  }
+
+  // The backup: hold her time (the first tap) and open Square's own page for the same deposit.
+  async function openHosted() {
+    payBusy(true);
+    const h = await ensureHold();
+    if (h === 'redirected') return;
+    payBusy(false);
+    if (h && h.checkoutUrl) window.location.assign(h.checkoutUrl);
+  }
+
+  $('pay-btn').addEventListener('click', () => {
+    showPayError('');
+    if (guard('pay') !== 'pay') { go('pay'); return; }
+    if (paying) return;
+    if (payMode === 'fallback') { openHosted(); return; }
+    if (payMode === 'retry') { preparePay(); return; }
+    cardPay();
+  });
+  // Coming back with the browser's back button (from Square's page, or a restored page): nothing is mid-charge any more.
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    paying = false;
+    confirmRun++;
+    if (at === 'pay') { if (payMode === 'fallback') paintBtn(); else preparePay(); }
   });
 
   /* —— Free call: confirm, done —— */
@@ -968,7 +1432,9 @@
   // Back from a cancelled Square checkout (the Worker sends her to ?cancelado=1), or a refresh: resume where she was.
   const cancelled = /[?&]cancelado=1\b/.test(location.search);
   if (cancelled) history.replaceState(null, '', location.pathname + location.hash);
-  const start = cancelled && st.leadSaved && hasProcSlot() && !callPath() ? 'pay' : firstOpen();
+  // Back from Cash App Pay on a phone (?pago=cashapp, kept in the address: the SDK reads the return from it): straight onto the payment.
+  const cashReturn = /[?&]pago=cashapp\b/.test(location.search);
+  const start = (cancelled || cashReturn) && st.leadSaved && hasProcSlot() && !callPath() ? 'pay' : firstOpen();
   show(start);
   history.replaceState({ s: at, d: 0 }, '');
 })();
