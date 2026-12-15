@@ -79,6 +79,7 @@
     name: '', phone: '', email: '',
     sms: false, // only ever true when she ticks the box herself
     leadSaved: false, // her contact was sent (POST /funnel/lead) before the calendar
+    leadPending: false, // that send failed softly (network, timeout, 5xx): retried once when the booking screen loads
     date: '', min: null, callDate: '', callMin: null, win: null,
     preferCall: false,
     call: null, // her booked (or requested) call: no second one in this session
@@ -217,7 +218,9 @@
   async function api(path, body) {
     let r;
     const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), Number(C.apiTimeoutMs) || 15000);
+    // 15 s for the lead and the slots; /funnel/book (Square checkout, calendar) gets 45 s. C.apiTimeoutMs / C.bookTimeoutMs: test overrides.
+    const limit = path.startsWith('/funnel/book') ? Number(C.bookTimeoutMs) || 45000 : Number(C.apiTimeoutMs) || 15000;
+    const timer = setTimeout(() => ctl.abort(), limit);
     try {
       r = await fetch(API + path, {
         signal: ctl.signal,
@@ -368,6 +371,7 @@
       $('c-err').textContent = '';
     } else if (s === 'book') {
       setProgress(88, L('¡Ya casi terminas…', 'You’re almost done…'), true);
+      retryLead();
       return loadBook();
     } else if (s === 'pay') {
       setProgress(96, L(`Depósito · $${DEPOSIT}`, `Deposit · $${DEPOSIT}`), true);
@@ -467,8 +471,10 @@
       if (at === 'contact') go('book');
     } catch (err) {
       if (err.soft) {
-        // Network error, timeout or 5xx: don't lose her. /funnel/book saves her lead too (upsert), so she goes on to the calendar.
+        // Network error, timeout or 5xx: don't lose her. She goes on to the calendar and the lead is retried once, silently,
+        // when the booking screen loads (same eventId, so the CRM lead and the Meta Lead event both recover).
         st.leadSaved = true;
+        st.leadPending = true;
         save();
         if (at === 'contact') go('book');
       } else {
@@ -663,6 +669,14 @@
       $('bk-next').hidden = true;
       $('empty-call').hidden = !!st.call;
     }
+  }
+
+  // One silent background retry of a lead that failed softly at the contact step. Never blocks or shows an error.
+  let leadRetried = false;
+  function retryLead() {
+    if (!st.leadPending || leadRetried) return;
+    leadRetried = true;
+    saveLead().then(() => { st.leadPending = false; save(); }).catch(() => {});
   }
 
   async function loadBook() {
