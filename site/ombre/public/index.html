@@ -15,6 +15,20 @@
 <link rel="stylesheet" href="theme.css?v=20261216">
 
 <script>
+// Link tokens never reach Meta: they leave the address before the pixel loads, and app.js reads them from window.LINK
+// (a and p are also kept for this tab, so a reload of her confirmation still works).
+(function(){
+  var q=new URLSearchParams(location.search),v={},hit=false,key='link:'+location.pathname;
+  ['oferta','a','p'].forEach(function(k){if(q.has(k)){v[k]=q.get(k);q.delete(k);hit=true;}});
+  try{
+    if(v.a&&v.p)sessionStorage.setItem(key,JSON.stringify({a:v.a,p:v.p}));
+    else if(q.get('gracias')==='1'){var s=JSON.parse(sessionStorage.getItem(key)||'{}');v.a=s.a;v.p=s.p;}
+  }catch(e){}
+  if(hit)history.replaceState(history.state,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);
+  window.LINK=v;
+})();
+</script>
+<script>
 (function(f,b,e,v,n,t,s){
   // Meta Pixel only on the studio's own domain, never on previews or localhost.
   if(!/(^|\.)yolybrowstudio\.com$/i.test(location.hostname)){f.fbq=function(){};return;}
@@ -166,6 +180,6 @@ fbq('init','1642823290759521');fbq('track','PageView');
 </footer>
 
 <script src="config.js?v=20261216" defer></script>
-<script src="app.js?v=20261217" defer></script>
+<script src="app.js?v=20261219" defer></script>
 </body>
 </html>

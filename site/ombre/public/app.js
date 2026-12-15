@@ -66,12 +66,13 @@
 
   // —— Win-back link (?oferta=<token>): the server says what it is worth, the page only shows it ——
   const URL_Q = new URLSearchParams(location.search);
+  const LINK = window.LINK || {}; // the link's tokens, taken out of the address by index.html
   const OFFER_KEY = C.storageKey + '_oferta';
   // Kept on this device so a reload, or the trip to Square and back, doesn't lose it.
   const OFFER_TOKEN = (() => {
     if (!(DEPOSIT > 0)) return '';
     const ok = (t) => /^[0-9a-f-]{36}\.[\w-]{32}$/i.test(t || '');
-    let t = URL_Q.get('oferta');
+    let t = LINK.oferta || URL_Q.get('oferta');
     try {
       if (ok(t)) localStorage.setItem(OFFER_KEY, t);
       else t = localStorage.getItem(OFFER_KEY);
@@ -117,7 +118,7 @@
   // What the payment screen needs lives ALSO in localStorage for those 42 minutes: coming back from Cash App (or any app that
   // opens this page in another tab, where sessionStorage is empty) must not lose her place or her hold. Cleared once she pays.
   const HOLD_KEY = KEY + '_hold';
-  const HELD_FIELDS = ['a', 'name', 'phone', 'email', 'sms', 'leadSaved', 'date', 'min', 'preferCall', 'alsoBook', 'hold'];
+  const HELD_FIELDS = ['a', 'name', 'phone', 'email', 'sms', 'leadSaved', 'date', 'min', 'preferCall', 'alsoBook', 'hold', 'offerSeen'];
   const holdAlive = (h) => !!(h && typeof h.at === 'number' && Date.now() - h.at < HOLD_REUSE_MS);
   const clearKept = () => { try { localStorage.removeItem(HOLD_KEY); } catch {} };
   // Her health answer (pregnancy / breastfeeding) is never written to localStorage. Only her other answers are kept; she can only be
@@ -902,6 +903,7 @@
   let paying = false;
   let pending = null; // a charge whose answer was lost or unclear: the same card token is sent again, so it is never charged twice
   let holdRun = null; // the hold being made right now (two taps share it)
+  let priceUp = 0; // her new total (cents) when the offer she saw isn't on the hold
 
   // What she is shown: the server's deposit (payconfig, then the hold's own answer), else config.js.
   const heldCents = () => (st.hold && st.hold.square && st.hold.square.amountCents > 0 ? st.hold.square.amountCents
@@ -1109,8 +1111,12 @@
     }
     track('InitiateCheckout', { content_name: SERVICE, currency: 'USD', value: r.square && r.square.amountCents > 0 ? r.square.amountCents / 100 : DEPOSIT }, eid);
     st.hold = { date: st.date, min: st.min, who: who(), oferta: OFFER_TOKEN, at: Date.now(), checkoutUrl: r.checkoutUrl, square: r.square || null, appointmentId: r.appointmentId || '' };
-    save();
     // The server decides: a link that ran out, was used or belongs to another number books at the normal price.
+    // If she was shown the offer's price, this tap must not charge: offerGone() tells her the new total first.
+    const total = r.totalCents > 0 ? r.totalCents : Math.round(PRICE * 100);
+    priceUp = !r.winback && st.offerSeen && total > st.offerSeen ? total : 0;
+    if (priceUp) st.offerSeen = 0;
+    save();
     if (offer && !r.winback) setOffer(null);
     else if (!offer && r.winback) loadOffer();
     return st.hold;
@@ -1131,6 +1137,14 @@
   function noSquare(h) {
     if (h.square && h.square.paymentId) return false;
     useFallback(L(`No pudimos abrir el pago aquí. Puedes pagar los mismos ${heldMoney()}, sin cargos extra, en la página segura de Square.`, `We could not open the payment here. You can pay the same ${heldMoney()}, no extra charges, on Square’s secure page.`));
+    return true;
+  }
+  // The offer ran out between the screen and the tap: she reads the new total and decides. true = stop, nothing is charged.
+  function offerGone() {
+    if (!priceUp) return false;
+    const total = moneyF(priceUp / 100);
+    priceUp = 0;
+    showPayError(L(`Tu total es ${total}. Toca Pagar para apartar.`, `Your total is ${total}. Tap Pay to book.`), true);
     return true;
   }
   // The server's own amount for her payment can differ from what the form showed (a code, a price test): she sees it before any
@@ -1218,7 +1232,7 @@
     showPayError('');
     const h = await ensureHold();
     if (!h || h === 'redirected') { payBusy(false); return; }
-    if (noSquare(h) || amountChanged(h)) { payBusy(false); return; }
+    if (offerGone() || noSquare(h) || amountChanged(h)) { payBusy(false); return; }
     let tr;
     try {
       tr = await EMB.card.tokenize({
@@ -1238,7 +1252,7 @@
   async function payWithToken(holdP, token) {
     const h = await holdP;
     if (!h || h === 'redirected') { payBusy(false); return; }
-    if (noSquare(h) || amountChanged(h)) { payBusy(false); return; }
+    if (offerGone() || noSquare(h) || amountChanged(h)) { payBusy(false); return; }
     await chargeToken(token);
   }
   // Cash App Pay (only when enabled): its token arrives on its own, after the phone round trip.
@@ -1344,6 +1358,7 @@
     const h = await ensureHold();
     if (h === 'redirected') return;
     payBusy(false);
+    if (h && offerGone()) return;
     if (h && h.checkoutUrl) window.location.assign(h.checkoutUrl);
   }
 
@@ -1471,6 +1486,7 @@
   }
   function setOffer(v) {
     offer = v;
+    if (v) { st.offerSeen = v.newPriceCents; save(); } // the price she has been shown (offerGone)
     let bar = $('offer-bar');
     if (!offer) { if (bar) bar.remove(); } else {
       if (!bar) {
@@ -1492,7 +1508,11 @@
     try {
       const r = await api('/funnel/winback', { studio: C.studio, funnel: C.funnel, token: OFFER_TOKEN });
       if (r && r.active && r.newPriceCents > 0) setOffer(r);
-      else if (r) { try { localStorage.removeItem(OFFER_KEY); } catch {} } // over or not hers: the normal price, no message
+      else if (r) { // over or not hers: the normal price, no message
+        try { localStorage.removeItem(OFFER_KEY); } catch {}
+        // She now sees the normal price. Not on the way back from Cash App: she tapped pay while seeing the offer.
+        if (!/[?&]pago=cashapp\b/.test(location.search)) { st.offerSeen = 0; save(); }
+      }
     } catch {}
   }
 
@@ -1608,7 +1628,7 @@
         : L('Si marcaste la casilla de mensajes, te llega la confirmación por texto.', 'If you ticked the text box, your confirmation arrives by text.'));
       // General prep: each artist confirms it for her studio.
       li(L(`24 horas antes: evita el alcohol y los anticoagulantes como la aspirina. Si tomas alguno con receta médica, no lo suspendas: avísale a ${ARTIST}.`, `24 hours before: skip alcohol and blood thinners like aspirin. If one is prescribed to you, don’t stop it: tell ${ARTIST}.`));
-      li(L('2 semanas antes: nada de bronceado ni bótox cerca de la zona.', '2 weeks before: no tanning or botox near the area.'));
+      if (when - Date.now() >= 14 * 864e5) li(L('2 semanas antes: nada de bronceado ni bótox cerca de la zona.', '2 weeks before: no tanning or botox near the area.'));
     }
     (b.policy || []).forEach(li); // the studio's own reschedule / no-show words, when the app has them
     next.append(node('h3', null, L('Qué sigue', 'What’s next')), list);
@@ -1663,7 +1683,9 @@
       }
       await new Promise((done) => setTimeout(done, every));
     }
-    tyMessage(L('Tu pago se está procesando', 'Your payment is processing'), L('Square todavía no nos confirma. No pagues otra vez: si te cobraron, tu cita queda apartada y te avisamos por texto.', 'Square hasn’t confirmed yet. Don’t pay again: if you were charged, your appointment is held and we’ll text you.'));
+    tyMessage(L('Tu pago se está procesando', 'Your payment is processing'), st.sms === true
+      ? L('Square todavía no nos confirma. No pagues otra vez: si te cobraron, tu cita queda apartada y te avisamos por texto.', 'Square hasn’t confirmed yet. Don’t pay again: if you were charged, your appointment is held and we’ll text you.')
+      : L('Square todavía no nos confirma. No pagues otra vez: si te cobraron, tu cita queda apartada. Si tienes dudas, escríbenos.', 'Square hasn’t confirmed yet. Don’t pay again: if you were charged, your appointment is held. Message us if you have questions.'));
   }
 
   function paidThanks(a, p, r) {
@@ -1698,8 +1720,12 @@
   });
 
   // Back from a paid deposit: the confirmation, not the funnel.
-  if (URL_Q.get('gracias') === '1' && URL_Q.get('a') && URL_Q.get('p')) {
-    showPaidThanks(URL_Q.get('a'), URL_Q.get('p'));
+  if (URL_Q.get('gracias') === '1') {
+    const a = LINK.a || URL_Q.get('a'), p = LINK.p || URL_Q.get('p');
+    if (a && p) { showPaidThanks(a, p); return; }
+    // The clean address opened somewhere else: nothing to check here, and she must not be invited to pay twice.
+    at = 'ty';
+    tyMessage(L('¡Gracias!', 'Thank you!'), L('Si ya pagaste tu depósito, no pagues otra vez. Si tienes dudas, escríbenos.', 'If you already paid your deposit, don’t pay again. Message us if you have questions.'));
     return;
   }
   // Back from a cancelled Square checkout (the Worker sends her to ?cancelado=1), or a refresh: resume where she was.
@@ -1707,12 +1733,6 @@
   if (cancelled) history.replaceState(null, '', location.pathname + location.hash);
   // Back from Cash App Pay on a phone (?pago=cashapp, kept in the address: the SDK reads the return from it): straight onto the payment.
   const cashReturn = /[?&]pago=cashapp\b/.test(location.search);
-  // Her link's token is kept above: it doesn't need to stay in the address.
-  if (URL_Q.has('oferta') && !cancelled) {
-    const q = new URLSearchParams(location.search);
-    q.delete('oferta');
-    history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
-  }
   const start = (cancelled || cashReturn) && st.leadSaved && hasProcSlot() && !callPath() ? 'pay' : firstOpen();
   show(start);
   history.replaceState({ s: at, d: 0 }, '');
