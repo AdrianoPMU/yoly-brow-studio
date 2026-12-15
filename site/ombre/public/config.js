@@ -4,14 +4,18 @@ window.STUDIO = {
   funnel: 'reserva',
   tz: "America/Los_Angeles",
   tzLabel: "PT", // shown after the call time
-  storageKey: "yoly_ombre_v1",
+  storageKey: "yoly_ombre_v8",
   eventPrefix: "yb_", // Meta event ids
   name: "Yoly Brow Studio",
   artist: "Yoly",
   setter: "Sol", // who makes the free call
   service: "Ombré Powder Brows",
   address: "Monterey, CA",
-  place: { es: "Monterey, CA", en: "Monterey, CA" }, // question 1
+  place: { es: "Monterey, CA", en: "Monterey, CA" }, // (kept for reference; v8 asks "is the studio close?" with the address)
+  regularPrice: 550, // the struck-through "normal" price; the discount shown is regularPrice - price
+  aftercareKit: true, // quiz question "free aftercare kit?". The artist must confirm she really gives one; set false to hide it
+  areas: ['cejas'], // services the studio does: cejas, delineado, labios. One area = the question is skipped
+  instagram: "yolybrowstudio", // handle, no @
   price: 397,
   deposit: 75,
   priceName: { es: "Precio especial", en: "Special price" },

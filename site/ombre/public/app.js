@@ -1,8 +1,16 @@
 /*
- * Ombré promo funnel. This file is the same for every studio: what changes per studio lives in config.js
- * (and theme.css). Flow: 4 questions -> pay the deposit online (calendar, contact, Square) or a free call
- * with the setter at a real time (time windows when there are no times). Visible old pigment = call first.
- * deposit: 0 in config.js = call-only studio (no card connected): 3 questions -> call time, never a payment.
+ * Ombré promo funnel, v8. This file is the same for every studio: what changes per studio lives in config.js
+ * (and theme.css and the HTML). Flow, one question per screen:
+ *   quiz (area*, had PMU before, how it looks now*, age, near?, pregnant/nursing, how serious, free aftercare kit*)
+ *   -> name, phone, email, text consent box (unticked)  = POST /funnel/lead right here, so every finisher is a lead
+ *   -> booking screen: price card, month calendar, slots from /funnel/slots, results, FAQ
+ *   -> procedure slot: Square deposit (POST /funnel/book 'procedure') · call slot or window: POST /funnel/book 'consult_phone'
+ * * = only when it applies (more than one area in config, she had PMU before, config aftercareKit: true).
+ * deposit: 0 in config.js = call-only studio (no card connected): the calendar is the free call's calendar, never a payment.
+ * Visible old pigment = call first. Pregnant or nursing = stop (the server also checks that exact question).
+ * Split tests: exp.js sets C.exp (object, apertura_v1: arm A = call only, arm B/C = this flow);
+ * C.exp = 'preguntas_v1' (string, Jami) = arm A full quiz · arm B short quiz (no age, near or seriousness question).
+ * <html data-thanks="gracias/">: after a call is booked or requested she goes to that confirmation page.
  */
 (() => {
   'use strict';
@@ -10,83 +18,68 @@
   const $ = (id) => document.getElementById(id);
   const EN = (document.documentElement.lang || '').toLowerCase().startsWith('en');
   const L = (es, en) => (EN ? en : es);
-  const KEY = C.storageKey + (EN ? '_en' : '_es');
-  const LEAD_KEY = C.storageKey + '_lead'; // shared by the Spanish and English pages
+  const T = (es, en) => ({ es, en });
+  const tx = (o) => (EN ? o.en : o.es);
+  const THANKS = document.documentElement.dataset.thanks || '';
   const LOCALE = EN ? 'en-US' : 'es-US';
   const API = '/api';
   const { deposit: DEPOSIT, price: PRICE, service: SERVICE, address: ADDRESS, setter: SETTER, artist: ARTIST } = C;
+
+  // —— Split tests ——
+  const EXP_OBJ = C.exp && typeof C.exp === 'object' ? C.exp : null; // exp.js: apertura_v1
+  const EXP_STR = C.exp === 'preguntas_v1' ? C.exp : null;
+  const CALL_ONLY = !(DEPOSIT > 0) || (!!EXP_OBJ && EXP_OBJ.arm === 'A');
+  function hash32(str) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b);
+    h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35);
+    h ^= h >>> 16;
+    return h >>> 0;
+  }
+  const VID = (() => {
+    const fresh = () => Array.from({ length: 20 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]).join('');
+    try {
+      let v = localStorage.getItem(C.eventPrefix + 'vid');
+      if (!v || !/^[a-z0-9-]{8,64}$/.test(v)) { v = fresh(); localStorage.setItem(C.eventPrefix + 'vid', v); }
+      return v;
+    } catch { return fresh(); }
+  })();
+  // preguntas_v1: ?v=preguntas_v1:B forces a version for QA and is never tagged on the lead.
+  const FORCED = (/(?:^|,)preguntas_v1:([AB])(?:,|$)/.exec(new URLSearchParams(location.search).get('v') || '') || [])[1] || null;
+  const PARM = EXP_STR && !CALL_ONLY ? FORCED || ['A', 'B'][hash32(`${VID}:${EXP_STR}`) % 2] : null;
+  const SKIP = PARM === 'B' ? ['age', 'near', 'serious'] : []; // questions the short version never asks
+  if (PARM) document.documentElement.dataset.arm = PARM;
+  const ARM = EXP_OBJ ? EXP_OBJ.arm : PARM;
+  const tagArm = (a) => (PARM && !FORCED ? { ...(a || {}), landing: `${location.pathname}?${EXP_STR}=${PARM}` } : a);
+
+  const KEY = C.storageKey + (EN ? '_en' : '_es') + (ARM ? '_' + ARM : '');
+  const LEAD_KEY = C.storageKey + '_lead'; // shared by the Spanish and English pages
   const BALANCE = PRICE - DEPOSIT;
-  const CALL_ONLY = !(DEPOSIT > 0);
+  const REG = Number(C.regularPrice) > PRICE ? Number(C.regularPrice) : 0; // struck-through price ("normal")
+  const DISC = REG ? REG - PRICE : 0;
   const SELF = SETTER === ARTIST; // she makes her own calls
   const TZ_LABEL = C.tzLabel || 'ET';
   const PRICE_NAME = L(C.priceName.es, C.priceName.en);
 
-  const Q1_ES = '¿Puedes venir en persona al estudio en ' + C.place.es + '?';
-  const Q2_ES = '¿Estás embarazada o en lactancia?';
-
-  const QS = EN ? [
-    { q: 'Can you come in person to our studio in ' + C.place.en + '?', o: [{ t: 'Yes' }, { t: 'No' }] },
-    { q: 'Are you currently pregnant or breastfeeding?', o: [{ t: 'No' }, { t: 'Yes' }] },
-    {
-      q: C.q3 ? C.q3.en : 'Have you had microblading or semi-permanent brows before?',
-      o: [
-        { t: 'This is my first time' },
-        { t: 'Yes — years ago, barely visible now' },
-        { t: 'Yes — still visible, I need a correction or touch-up' },
-      ],
-    },
-    {
-      q: 'How would you like to get started today?',
-      o: [
-        { t: `Book online with a $${DEPOSIT} deposit`, s: `Pick your day & time now · $${PRICE} special ($${BALANCE} due day-of)` },
-        { t: `Schedule a free 15-min call with ${SETTER} (team)`, s: 'No deposit today · we answer questions & review your case' },
-      ],
-    },
-  ] : [
-    { q: Q1_ES, o: [{ t: 'Sí' }, { t: 'No' }] },
-    { q: Q2_ES, o: [{ t: 'No' }, { t: 'Sí' }] },
-    {
-      q: C.q3 ? C.q3.es : '¿Has tenido microblading o cejas semipermanentes antes?',
-      o: [
-        { t: 'Es mi primera vez' },
-        { t: 'Sí, hace años y ya casi no se ve' },
-        { t: 'Sí, todavía se nota — quiero corrección o retoque' },
-      ],
-    },
-    {
-      q: '¿Cómo prefieres empezar hoy?',
-      o: [
-        { t: `Apartar mi cita en línea con depósito de $${DEPOSIT}`, s: `Eliges día y hora ahora · precio $${PRICE}, quedan $${BALANCE} el día de tu cita` },
-        { t: `Agendar llamada gratis de 15 min con ${SETTER} (equipo)`, s: 'Sin depósito hoy · resolvemos dudas y revisamos tu caso' },
-      ],
-    },
-  ];
-  if (CALL_ONLY) QS.pop(); // no "deposit or call" question
-
-  const WINDOWS = EN
-    ? ['Weekday morning', 'Weekday afternoon', 'Weekend', 'Flexible']
-    : ['Mañana (entre semana)', 'Tarde (entre semana)', 'Fin de semana', 'Tengo flexibilidad'];
-
-  const BOOK_PROC = 4;
-  const CONTACT_PROC = 5;
-  const PAY = 6;
-  const BOOK_CALL = 7;
-  const CONTACT_CALL = 8;
-  const TOTAL_BARS = CALL_ONLY ? 5 : 7;
+  // —— Quiz ——
+  const AREA_DEFS = {
+    cejas: { es: 'Cejas', en: 'Brows', obj: T('las cejas', 'your brows'), noun: T('cejas', 'brows') },
+    delineado: { es: 'Delineado', en: 'Eyeliner', obj: T('el delineado', 'your eyeliner'), noun: T('delineado', 'eyeliner') },
+    labios: { es: 'Labios', en: 'Lips', obj: T('los labios', 'your lips'), noun: T('labios', 'lips') },
+  };
+  // Only what the studio really does (config areas). One area = no question, she is already in the right place.
+  const AREAS = (Array.isArray(C.areas) && C.areas.length ? C.areas : ['cejas']).filter((k) => AREA_DEFS[k]);
+  const Q_PREG_ES = '¿Estás embarazada o en lactancia?'; // exact text: the server's stop rule matches it
+  const AGES = ['18-24', '25-30', '31-36', '37-42', '43-54', '55-65', '65+'];
 
   let st = {
-    a: {},
-    name: '',
-    phone: '',
-    email: '',
+    a: {}, // question id -> option index
+    name: '', phone: '', email: '',
     sms: false, // only ever true when she ticks the box herself
-    date: '',
-    min: null,
-    callDate: '',
-    callMin: null,
-    win: null,
+    leadSaved: false, // her contact was sent (POST /funnel/lead) before the calendar
+    date: '', min: null, callDate: '', callMin: null, win: null,
     preferCall: false,
-    depositContact: false,
     call: null, // her booked (or requested) call: no second one in this session
     alsoBook: false, // she has a call and still chose to pay the deposit
     notify: null, // pregnant / nursing: she asked to be told later
@@ -99,53 +92,105 @@
     try { sessionStorage.setItem(KEY, JSON.stringify(st)); } catch {}
   };
 
+  const areaDef = () => AREA_DEFS[AREAS[st.a.area]] || AREA_DEFS[AREAS[0]] || AREA_DEFS.cejas;
+  const QS = [
+    {
+      id: 'area', es: '¿Qué área quieres tratar?', en: 'Which area would you like treated?',
+      when: () => AREAS.length > 1,
+      o: () => AREAS.map((k) => ({ t: T(AREA_DEFS[k].es, AREA_DEFS[k].en) })),
+    },
+    {
+      id: 'before', es: '¿Te has hecho maquillaje permanente antes?', en: 'Have you had permanent makeup before?',
+      o: () => [{ t: T('Sí', 'Yes') }, { t: T('No', 'No') }],
+    },
+    {
+      id: 'pigment', es: '¿Cómo se ve ahora?', en: 'How does it look now?',
+      when: () => st.a.before === 0,
+      o: () => [
+        { t: T('Hace años y ya casi no se ve', 'Years ago, barely visible now') },
+        { t: T('Todavía se nota, quiero corrección o retoque', 'Still visible, I want a correction or touch-up') },
+      ],
+    },
+    { id: 'age', es: '¿En qué grupo de edad estás?', en: 'Which age group are you in?', o: () => AGES.map((x) => ({ t: T(x, x) })) },
+    {
+      id: 'near', es: `Nuestro estudio está en ${ADDRESS}. ¿Te queda cerca?`, en: `Our studio is at ${ADDRESS}. Is that close enough for you?`,
+      o: () => [{ t: T('Sí', 'Yes') }, { t: T('No', 'No') }],
+    },
+    {
+      id: 'preg', es: Q_PREG_ES, en: 'Are you currently pregnant or breastfeeding?',
+      o: () => [{ t: T('No', 'No') }, { t: T('Sí', 'Yes') }],
+    },
+    {
+      id: 'serious', es: '', en: '',
+      o: () => [{ t: T('0-2', '0-2') }, { t: T('3-6', '3-6') }, { t: T('7-9', '7-9') }, { t: T('10, ¡lo quiero ya!', '10, I want it now!') }],
+    },
+    {
+      id: 'kit', es: '¿Quieres un KIT DE CUIDADO GRATIS?', en: 'Would you like a FREE AFTERCARE KIT?',
+      when: () => C.aftercareKit === true,
+      o: () => [{ t: T('Sí', 'Yes') }, { t: T('No', 'No') }],
+    },
+  ];
+  const qById = (id) => QS.find((q) => q.id === id);
+  const qText = (q) => {
+    if (q.id === 'serious') return L(`Del 1 al 10, ¿qué tan en serio quieres hacerte ${areaDef().obj.es}?`, `On a scale of 1 to 10, how serious are you about getting ${areaDef().obj.en} done?`);
+    return tx(q);
+  };
+  const activeQs = () => QS.filter((q) => (!q.when || q.when()) && !SKIP.includes(q.id));
+  const isActive = (id) => activeQs().some((q) => q.id === id);
+
   function notFit() {
-    if (st.a[0] === 1) return 'lejos';
-    if (st.a[1] === 1) return 'salud';
+    if (st.a.near === 1 && isActive('near')) return 'lejos';
+    if (st.a.preg === 1) return 'salud';
     return null;
   }
-  const oldPigment = () => st.a[2] === 2;
-  const callPath = () => CALL_ONLY || oldPigment() || st.preferCall || st.a[3] === 1;
+  const oldPigment = () => st.a.before === 0 && st.a.pigment === 1;
+  const callPath = () => CALL_ONLY || oldPigment() || st.preferCall;
   const hasCallSlot = () => !!st.callDate && st.callMin != null;
   const hasProcSlot = () => !!st.date && st.min != null;
+  const allAnswered = () => activeQs().every((q) => st.a[q.id] != null);
+  const firstOpenQ = () => activeQs().find((q) => st.a[q.id] == null);
 
   function track(name, payload, eid) {
     try {
       if (typeof window.fbq === 'function') window.fbq('track', name, { ...payload }, { eventID: eid });
     } catch {}
   }
-
   function eventId(kind) {
     return C.eventPrefix + kind + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
   }
 
-  // The server keeps at most 6 answers.
+  // The server keeps at most 6 answers, so they go in priority order. Always Spanish: the studio and the assistant read
+  // them, and the pregnancy question has to match the server's stop rule word for word. "Near" is not sent: a "No"
+  // never gets here (she is stopped), so a lead always means yes.
   function answersPayload() {
-    const out = QS.map((q, i) => {
-      const pick = i === 3 && callPath() ? 1 : st.a[i];
-      const opt = q.o[pick];
-      return opt ? { question: q.q, answer: opt.t } : null;
-    }).filter(Boolean);
-    if (callPath() && !hasCallSlot() && st.win != null) {
-      out.push({ question: L('Horario preferido', 'Preferred window'), answer: WINDOWS[st.win] });
+    const opt = (id) => { const q = qById(id); const o = q && q.o()[st.a[id]]; return o ? o.t.es : null; };
+    const out = [];
+    const add = (question, answer) => { if (answer) out.push({ question, answer }); };
+    if (isActive('preg')) add(Q_PREG_ES, opt('preg'));
+    if (isActive('before')) {
+      const b = opt('before');
+      add(QS[1].es, b === 'Sí' && isActive('pigment') && opt('pigment') ? `Sí, ${opt('pigment').charAt(0).toLowerCase()}${opt('pigment').slice(1)}` : b);
     }
     if (oldPigment()) {
       const who = SELF ? ARTIST : `${SETTER}/${ARTIST}`;
-      out.push({
-        question: L('Nota', 'Note'),
-        answer: CALL_ONLY
-          ? L(`Cejas previas — revisar foto con ${who} antes de dar cita`, `Prior brows — ${who} to review photo before booking`)
-          : L(`Cejas previas — revisar foto con ${who} antes de depósito`, `Prior brows — ${who} to review photo before deposit`),
-      });
+      add('Nota', CALL_ONLY
+        ? `Cejas previas: revisar foto con ${who} antes de dar cita`
+        : `Cejas previas: revisar foto con ${who} antes de depósito`);
     }
+    if (callPath() && !hasCallSlot() && st.win != null) add('Horario preferido', WINDOWS_ES[st.win]);
+    if (isActive('area')) add(QS[0].es, opt('area'));
+    if (isActive('kit')) add('¿Quiere un kit de cuidado gratis?', opt('kit'));
+    if (isActive('serious')) add(`Del 1 al 10, ¿qué tan en serio quiere hacerse ${areaDef().obj.es}?`, opt('serious'));
+    if (isActive('age')) add('Grupo de edad', opt('age'));
     return out.slice(0, 6);
   }
+  const WINDOWS_ES = ['Mañana (entre semana)', 'Tarde (entre semana)', 'Fin de semana', 'Tengo flexibilidad'];
+  const WINDOWS = EN ? ['Weekday morning', 'Weekday afternoon', 'Weekend', 'Flexible'] : WINDOWS_ES;
 
-  // Always in Spanish: the studio and the assistant read it, and it matches the Spanish question if the app adds a rule for it.
+  // Pregnant or nursing, asked to be told later: saved as "not ready", never as a lead to book.
   function notReadyAnswers() {
     return [
-      { question: Q1_ES, answer: 'Sí' },
-      { question: Q2_ES, answer: 'Sí' },
+      { question: Q_PREG_ES, answer: 'Sí' },
       { question: 'Estado', answer: 'No lista todavía (embarazo o lactancia). Pidió que le avisen más adelante. No ofrecer cita por ahora.' },
     ];
   }
@@ -198,12 +243,13 @@
       email: st.email || undefined,
       smsConsent: st.sms === true,
       answers: answersPayload(),
-      attribution: attribution(),
+      attribution: tagArm(attribution()),
       fbp: cookie('_fbp'),
       fbc: cookie('_fbc'),
       url: location.href,
       lang: EN ? 'en' : 'es',
       tz: C.tz,
+      ...((EXP_OBJ && EXP_OBJ.body) || {}),
       ...overrides,
     };
   }
@@ -225,167 +271,196 @@
     saveLeads(); // before sending, so a retry on either page reuses the id
     await api('/funnel/lead', { ...contactBody(), eventId: lead.eid });
     if (!lead.tracked) {
-      track('Lead', { content_name: SERVICE }, lead.eid);
+      track('Lead', { content_name: SERVICE, ...(PARM && !FORCED ? { content_category: `${EXP_STR}:${PARM}` } : {}) }, lead.eid);
       lead.tracked = true;
       saveLeads();
     }
     save();
   }
 
-  /* —— DOM —— */
-  const modal = $('modal');
-  const steps = [...document.querySelectorAll('.qstep')];
-  const qbar = $('qbar');
-  qbar.innerHTML = Array.from({ length: TOTAL_BARS }, () => '<span></span>').join('');
-  const bars = [...qbar.querySelectorAll('span')];
-
-  QS.forEach((q, i) => {
-    document.querySelector(`.qstep[data-i="${i}"]`).innerHTML =
-      '<legend class="q-label">' + q.q + '</legend><div class="choices">' +
-      q.o.map((o, j) =>
-        '<label class="choice"><input type="radio" name="q' + i + '" value="' + j + '"' +
-        (st.a[i] === j ? ' checked' : '') + '><span>' +
-        '<span class="choice-title">' + o.t + '</span>' +
-        (o.s ? '<span class="choice-sub">' + o.s + '</span>' : '') +
-        '</span></label>'
-      ).join('') + '</div>';
-  });
-  function checkRadio(i, v) {
-    const r = document.querySelector(`input[name="q${i}"][value="${v}"]`);
-    if (r) r.checked = true;
-  }
-
-  let at = 0; // the step on screen: 0-8, 'no' or 'done'
+  /* —— Screens —— */
+  const SCREENS = ['q', 'contact', 'book', 'pay', 'confirm', 'no', 'done'];
+  let at = ''; // 'q:<id>' | 'contact' | 'book' | 'pay' | 'confirm' | 'no' | 'done'
   let depth = 0;
 
-  function showModal() {
-    modal.hidden = false;
-    document.body.style.overflow = 'hidden';
-  }
-  function hideModal() {
-    modal.hidden = true;
-    document.body.style.overflow = '';
-  }
-  function push(state) {
-    depth++;
-    state.d = depth;
-    history.pushState(state, '');
-  }
-
-  function showPane(which) {
-    $('flow-in').hidden = which !== 'in';
-    $('flow-no').hidden = which !== 'no';
-    $('flow-done').hidden = which !== 'done';
-    modal.querySelector('.sheet').scrollTop = 0; // a new step starts at the top, where its messages are
-  }
-
-  // Where a requested step really leads, given her answers and what she already did.
-  function guard(i) {
-    if (i === 'no') return notFit() ? 'no' : firstOpenStep();
-    if (i === 'done') return st.call ? 'done' : firstOpenStep();
-    if (i >= QS.length && notFit()) return 'no';
-    if (i === BOOK_CALL || i === CONTACT_CALL) {
-      if (st.call) return 'done';
-      if (i === CONTACT_CALL && !hasCallSlot() && st.win == null) return BOOK_CALL;
-      return i;
-    }
-    if (i === BOOK_PROC || i === CONTACT_PROC || i === PAY) {
-      if (CALL_ONLY || oldPigment()) return guard(BOOK_CALL);
-      if (i !== BOOK_PROC && !hasProcSlot()) return BOOK_PROC;
-      if (i === PAY && !(st.depositContact && st.name && st.phone && st.email)) return CONTACT_PROC;
-    }
-    return i;
-  }
-
-  function firstOpenStep() {
+  function firstOpen() {
     if (notFit()) return 'no';
     if (st.call && !st.alsoBook) return 'done';
-    for (let i = 0; i < 3; i++) if (st.a[i] == null) return i;
-    if (callPath()) {
-      if (st.call) return 'done';
-      if (!hasCallSlot() && st.win == null) return BOOK_CALL;
-      if (!st.name || !st.phone) return CONTACT_CALL;
-      return BOOK_CALL;
+    const q = firstOpenQ();
+    if (q) return 'q:' + q.id;
+    if (!st.leadSaved) return 'contact';
+    return 'book';
+  }
+
+  // Where a requested screen really leads, given her answers and what she already did.
+  function guard(s) {
+    if (s === 'no') return notFit() ? 'no' : firstOpen();
+    if (s === 'done') return st.call ? 'done' : firstOpen();
+    if (notFit()) return 'no';
+    if (s.startsWith('q:')) return isActive(s.slice(2)) ? s : firstOpen();
+    const q = firstOpenQ();
+    if (q) return 'q:' + q.id;
+    if (s === 'contact') return s;
+    if (!st.leadSaved) return 'contact';
+    if (s === 'pay') {
+      if (callPath()) return 'confirm';
+      return hasProcSlot() ? s : 'book';
     }
-    if (st.a[3] == null) return 3;
-    return guard(PAY);
+    if (s === 'confirm') {
+      if (st.call) return 'done';
+      if (!callPath()) return 'pay';
+      return hasCallSlot() || st.win != null ? s : 'book';
+    }
+    return s; // book
+  }
+
+  function prevScreen(s) {
+    if (s.startsWith('q:')) {
+      const list = activeQs();
+      const i = list.findIndex((q) => q.id === s.slice(2));
+      return i > 0 ? 'q:' + list[i - 1].id : null;
+    }
+    if (s === 'contact') { const list = activeQs(); return 'q:' + list[list.length - 1].id; }
+    if (s === 'book') return 'contact';
+    if (s === 'pay' || s === 'confirm') return 'book';
+    if (s === 'no') return notFit() === 'salud' ? 'q:preg' : 'q:near';
+    return null;
+  }
+
+  function setPane(name) {
+    SCREENS.forEach((k) => { $('s-' + k).hidden = k !== name; });
+    $('head').hidden = !(name === 'q' || name === 'contact');
+    $('pwrap').hidden = !(name === 'q' || name === 'contact' || name === 'book' || name === 'pay' || name === 'confirm');
+    $('secure').hidden = name === 'no' || name === 'done';
+    window.scrollTo(0, 0);
+  }
+
+  function setProgress(pct, label, striped) {
+    $('pfill').style.width = pct + '%';
+    $('plabel').textContent = label;
+    $('pwrap').classList.toggle('almost', !!striped);
   }
 
   function show(requested) {
-    const i = guard(requested);
-    at = i;
-    if (i === 'no') return showNoFit();
-    if (i === 'done') return showCallDone();
-    showPane('in');
-    steps.forEach((s) => { s.hidden = Number(s.dataset.i) !== i; });
-    const first = CALL_ONLY ? QS.length : 4; // bar of the calendar step
-    const barIdx = i < QS.length ? i : (i === BOOK_PROC || i === BOOK_CALL) ? first : (i === CONTACT_PROC || i === CONTACT_CALL) ? first + 1 : first + 2;
-    bars.forEach((b, j) => b.classList.toggle('on', j <= barIdx));
-    $('q-back').hidden = i === 0;
-    $('secure').hidden = false;
-    const kicker = $('q-kicker');
-
-    if (i < QS.length) {
-      const total = st.preferCall && !CALL_ONLY ? QS.length - 1 : QS.length;
-      kicker.textContent = L(`Pregunta ${i + 1} de ${total}`, `Question ${i + 1} of ${total}`);
-    } else if (i === BOOK_PROC) {
-      kicker.textContent = L(`Cita · Opción 1 ($${DEPOSIT})`, `Appointment · Option 1 ($${DEPOSIT})`);
-      return loadProcSlots();
-    } else if (i === CONTACT_PROC) {
-      kicker.textContent = L('Tus datos', 'Your details');
-      renderMoney();
-      $('g-name').value = st.name;
-      $('g-phone').value = st.phone;
-      $('g-email').value = st.email;
-      $('g-sms').checked = st.sms === true;
-      $('g-err').textContent = '';
-    } else if (i === PAY) {
-      kicker.textContent = L(`Depósito · $${DEPOSIT}`, `Deposit · $${DEPOSIT}`);
+    const s = guard(requested);
+    at = s;
+    const prev = prevScreen(s);
+    $('back').hidden = !prev;
+    if (s === 'no') { setPane('no'); renderNoFit(); return undefined; }
+    if (s === 'done') { setPane('done'); renderDone(); return undefined; }
+    if (s.startsWith('q:')) { setPane('q'); renderQ(s.slice(2)); return undefined; }
+    setPane(s);
+    if (s === 'contact') {
+      setProgress(Math.round((activeQs().length / (activeQs().length + 1)) * 100), L('Último paso', 'Last step'));
+      $('c-name').value = st.name;
+      $('c-phone').value = st.phone;
+      $('c-email').value = st.email;
+      $('c-sms').checked = st.sms === true;
+      $('c-err').textContent = '';
+    } else if (s === 'book') {
+      setProgress(88, L('¡Ya casi terminas…', 'You’re almost done…'), true);
+      return loadBook();
+    } else if (s === 'pay') {
+      setProgress(96, L(`Depósito · $${DEPOSIT}`, `Deposit · $${DEPOSIT}`), true);
+      if (EXP_OBJ) EXP_OBJ.log('deposit_open');
       $('pay-err').textContent = '';
       resetPayButton();
-      renderPaySum();
-    } else if (i === BOOK_CALL) {
-      kicker.textContent = L(`Llamada gratis con ${SETTER}`, `Free call with ${SETTER}`) + (CALL_ONLY ? '' : L(' · Opción 2', ' · Option 2'));
-      const note = $('call-review-note');
-      note.hidden = !oldPigment();
-      note.textContent = CALL_ONLY
-        ? L(
-          `Mencionaste cejas previas. En la llamada ${SETTER} revisa tu caso antes de darte cita.`,
-          `You mentioned prior brows. ${SETTER} will review your case on the call before booking your visit.`,
-        )
-        : L(
-          `Mencionaste cejas previas. ${SETTER} te llama primero para revisar tu caso antes de cobrar depósito.`,
-          `You mentioned prior brows. ${SETTER} will call to review your case and photos first, so we don’t take a deposit until it’s confirmed.`,
-        );
-      $('switch-to-proc').hidden = CALL_ONLY || oldPigment();
-      return loadCallSlots();
-    } else if (i === CONTACT_CALL) {
-      kicker.textContent = L(`Confirma tu llamada con ${SETTER}`, `Confirm your call with ${SETTER}`);
-      const when = callWhenText(st);
-      $('call-summary').hidden = !when;
-      $('call-when').textContent = when;
-      $('cc-name').value = st.name;
-      $('cc-phone').value = st.phone;
-      $('cc-email').value = st.email;
-      $('cc-sms').checked = st.sms === true;
-      $('cc-err').textContent = '';
-      $('call-submit').textContent = hasCallSlot()
-        ? L('Confirmar mi llamada gratis', 'Confirm my free call')
-        : L('Pedir mi llamada gratis', 'Request my free call');
+      renderPay();
+    } else if (s === 'confirm') {
+      setProgress(96, L(`Confirma tu llamada con ${SETTER}`, `Confirm your call with ${SETTER}`), true);
+      renderConfirm();
     }
     return undefined;
   }
 
-  function go(i) {
-    const loading = show(i);
-    push({ sheet: at });
+  function go(s) {
+    const loading = show(s);
+    depth++;
+    history.pushState({ s: at, d: depth }, '');
     return loading;
   }
 
+  window.addEventListener('popstate', (e) => {
+    const s = e.state && e.state.s;
+    depth = (e.state && e.state.d) || 0;
+    show(s || firstOpen());
+  });
+
+  $('back').addEventListener('click', () => {
+    if (depth > 0) { history.back(); return; }
+    // Opened straight on this screen: going back in history would leave the page.
+    show(prevScreen(at));
+    history.replaceState({ s: at, d: depth }, '');
+  });
+
+  /* —— Quiz —— */
+  function renderQ(id) {
+    const q = qById(id);
+    const list = activeQs();
+    const i = list.findIndex((x) => x.id === id);
+    setProgress(Math.round((i / (list.length + 1)) * 100) || 4, L(`Pregunta ${i + 1} de ${list.length}`, `Question ${i + 1} of ${list.length}`));
+    $('q-title').textContent = qText(q);
+    const opts = q.o();
+    $('q-opts').className = 'opts' + (id === 'age' ? ' two' : '') + (id === 'serious' ? ' two' : '');
+    $('q-opts').innerHTML = opts.map((o, j) =>
+      '<button type="button" class="opt' + (st.a[id] === j ? ' on' : '') + '" data-j="' + j + '">' + tx(o.t) + '</button>'
+    ).join('');
+    $('q-opts').dataset.q = id;
+  }
+
+  $('q-opts').addEventListener('click', (e) => {
+    const b = e.target.closest('.opt');
+    if (!b) return;
+    const id = $('q-opts').dataset.q;
+    if (!id || !at.startsWith('q:') || at.slice(2) !== id) return;
+    st.a[id] = Number(b.dataset.j);
+    if (id === 'before' && st.a.before === 1) delete st.a.pigment; // no old work: no follow-up
+    if (id === 'pigment') st.preferCall = false;
+    save();
+    [...$('q-opts').children].forEach((x) => x.classList.toggle('on', x === b));
+    setTimeout(() => {
+      if (at !== 'q:' + id) return;
+      if (notFit()) { go('no'); return; }
+      const list = activeQs();
+      const next = list[list.findIndex((x) => x.id === id) + 1];
+      go(next ? 'q:' + next.id : 'contact');
+    }, 170);
+  });
+
+  /* —— Contact (before the calendar) —— */
+  $('cform').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (at !== 'contact') return;
+    const name = $('c-name').value.trim();
+    const phone = $('c-phone').value.trim();
+    const email = $('c-email').value.trim();
+    $('c-err').textContent = '';
+    if (name.length < 2) { $('c-err').textContent = L('Escribe tu nombre.', 'Enter your name.'); return; }
+    if (phone.replace(/\D/g, '').length < 10) { $('c-err').textContent = L('Celular de 10 dígitos.', '10-digit mobile number.'); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('c-err').textContent = L('Email válido, por favor.', 'Enter a valid email.'); return; }
+    st.name = name;
+    st.phone = phone;
+    st.email = email;
+    st.sms = $('c-sms').checked;
+    save();
+    const btn = $('c-next');
+    btn.disabled = true;
+    btn.classList.add('busy');
+    try {
+      await saveLead();
+      st.leadSaved = true;
+      save();
+      if (at === 'contact') go('book');
+    } catch (err) {
+      $('c-err').textContent = err.message;
+    } finally {
+      btn.disabled = false;
+      btn.classList.remove('busy');
+    }
+  });
+
   /* —— Not a fit —— */
-  function showNoFit() {
-    showPane('no');
-    $('secure').hidden = true;
+  function renderNoFit() {
     const reason = notFit();
     $('nofit-p').textContent = reason === 'lejos'
       ? L(
@@ -408,13 +483,11 @@
       $('n-err').textContent = '';
     }
   }
-
   function notifyDoneText(sms) {
     return sms
       ? L('Listo, guardamos tus datos. Te avisamos más adelante, cuando sea buen momento.', 'Done, we saved your details. We’ll reach out later, when the time is right.')
       : L('Listo, guardamos tus datos. Como no marcaste los mensajes, no te vamos a escribir por texto.', 'Done, we saved your details. Since you didn’t tick the box, we won’t text you.');
   }
-
   $('n-send').addEventListener('click', async () => {
     const name = $('n-name').value.trim();
     const phone = $('n-phone').value.trim();
@@ -434,140 +507,12 @@
       await api('/funnel/lead', contactBody({ email: undefined, answers: notReadyAnswers() }));
       st.notify = { sms: st.sms };
       save();
-      if (at === 'no') showNoFit();
+      if (at === 'no') renderNoFit();
     } catch (err) {
       $('n-err').textContent = err.message;
     } finally {
       btn.disabled = false;
     }
-  });
-
-  /* —— Call booked —— */
-  function callWhenText(c) {
-    if (c.callDate && c.callMin != null) return formatSlot(c.callDate, c.callMin) + ` (${TZ_LABEL})`;
-    if (c.win != null) return L('Horario preferido: ', 'Preferred window: ') + WINDOWS[c.win];
-    return '';
-  }
-
-  function showCallDone() {
-    showPane('done');
-    $('secure').hidden = true;
-    const c = st.call;
-    const first = (c.name || '').split(' ')[0] || '';
-    const isSlot = c.callDate && c.callMin != null;
-    $('done-title').textContent = isSlot
-      ? L(`¡Listo${first ? ', ' + first : ''}! Tu llamada quedó apartada`, `All set${first ? ', ' + first : ''} · call booked`)
-      : L(`¡Listo${first ? ', ' + first : ''}! Recibimos tu solicitud`, `All set${first ? ', ' + first : ''} · request received`);
-    $('done-when').textContent = callWhenText(c);
-    const promo = C.callPromo ? L(` (promo ${C.callPromo})`, ` (${C.callPromo} special)`) : '';
-    const caller = SELF ? ARTIST : L(`${SETTER}, del equipo de ${ARTIST},`, `${SETTER} from ${ARTIST}’s team`);
-    $('done-desc').textContent = isSlot
-      ? L(
-        `${caller} te llamará a tu celular (${c.phone}) para tu consulta gratis de 15 min${promo}.`,
-        `${caller} will call you at ${c.phone} for your free 15-min consultation${promo}.`,
-      )
-      : L(
-        `${caller} se comunicará pronto al ${c.phone} para coordinar tu llamada gratis.`,
-        `${caller} will reach out to ${c.phone} soon to schedule your free consultation.`,
-      );
-    const answer = L('Contesta aunque no conozcas el número del estudio.', 'Please answer even if you don’t recognize the studio number.');
-    $('done-fine').textContent = isSlot && c.sms ? L('Te llega confirmación por SMS. ', 'Watch for a confirmation text. ') + answer : answer;
-    $('done-book').hidden = CALL_ONLY || oldPigment();
-  }
-
-  function open(preferCall) {
-    // A regular button after a "call me" button: ask her again how she wants to start (unless she answered that question).
-    st.preferCall = preferCall;
-    save();
-    showModal();
-    go(firstOpenStep());
-  }
-
-  function close() {
-    if (depth > 0) history.go(-depth);
-    else hideModal();
-  }
-
-  window.addEventListener('popstate', (e) => {
-    const s = e.state;
-    if (s && s.sheet != null) {
-      depth = s.d || 0;
-      showModal();
-      show(s.sheet);
-    } else {
-      depth = 0;
-      hideModal();
-    }
-  });
-
-  document.querySelectorAll('.js-open').forEach((btn) => {
-    btn.addEventListener('click', () => open(btn.dataset.preferCall === '1'));
-  });
-  $('close').addEventListener('click', close);
-  modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !modal.hidden) close();
-  });
-
-  // Questions. "click" (not "change") so tapping an answer she already had still moves her forward.
-  steps.slice(0, QS.length).forEach((fs, i) => {
-    fs.addEventListener('click', (e) => {
-      const t = e.target;
-      if (!t || t.name !== 'q' + i) return;
-      st.a[i] = Number(t.value);
-      if (i === 3) st.preferCall = false;
-      save();
-      setTimeout(() => {
-        if (at !== i || modal.hidden) return;
-        if ((i === 0 && st.a[0] === 1) || (i === 1 && st.a[1] === 1)) { go('no'); return; }
-        if (i === 2 && (CALL_ONLY || oldPigment() || st.preferCall)) { go(BOOK_CALL); return; }
-        if (i === 3) { go(callPath() ? BOOK_CALL : BOOK_PROC); return; }
-        go(i + 1);
-      }, 170);
-    });
-  });
-
-  function previousStep(i) {
-    if (i === BOOK_PROC) return 3;
-    if (i === BOOK_CALL) return CALL_ONLY || oldPigment() || st.preferCall ? 2 : 3;
-    if (i === CONTACT_CALL) return BOOK_CALL;
-    return Math.max(0, i - 1);
-  }
-  $('q-back').addEventListener('click', () => {
-    if (depth > 1) { history.back(); return; }
-    // The sheet was opened straight on this step: going back in history would close it.
-    show(previousStep(at));
-    history.replaceState({ sheet: at, d: depth }, '');
-  });
-  $('nofit-back').addEventListener('click', () => {
-    show(notFit() === 'salud' ? 1 : 0);
-    history.replaceState({ sheet: at, d: depth }, '');
-  });
-  $('done-close').addEventListener('click', close);
-  $('done-book').addEventListener('click', () => {
-    st.alsoBook = true;
-    st.preferCall = false;
-    st.a[3] = 0;
-    checkRadio(3, 0);
-    save();
-    go(BOOK_PROC);
-  });
-
-  function switchToCall() {
-    st.a[3] = 1;
-    st.preferCall = true;
-    checkRadio(3, 1);
-    save();
-    go(BOOK_CALL);
-  }
-  $('switch-to-call').addEventListener('click', switchToCall);
-  $('empty-call').addEventListener('click', switchToCall);
-  $('switch-to-proc').addEventListener('click', () => {
-    st.a[3] = 0;
-    st.preferCall = false;
-    checkRadio(3, 0);
-    save();
-    go(BOOK_PROC);
   });
 
   /* —— Formatting —— */
@@ -585,111 +530,223 @@
     const label = noon(date).toLocaleDateString(LOCALE, { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
     return label + ' · ' + fmtMin(min);
   }
-  function dayButtons(days, on) {
-    return days.map((d) => {
-      const wd = noon(d.date).toLocaleDateString(LOCALE, { weekday: 'short', timeZone: 'UTC' });
-      const md = noon(d.date).toLocaleDateString(LOCALE, { month: 'short', day: 'numeric', timeZone: 'UTC' });
-      return '<button type="button" class="day' + (d.date === on ? ' on' : '') + '" data-date="' + d.date + '"><b>' + wd + '</b><span>' + md + '</span></button>';
-    }).join('');
-  }
-  function slotButtons(cal) {
-    const day = cal.days.find((d) => d.date === cal.date);
-    if (!day) return '';
-    return day.slots.map((m) =>
-      '<button type="button" class="slot' + (cal.min === m ? ' on' : '') + '" data-min="' + m + '">' + fmtMin(m) + '</button>'
-    ).join('');
-  }
   async function fetchDays(type) {
     const q = new URLSearchParams({ studio: C.studio, funnel: C.funnel, type });
     const data = await api('/funnel/slots?' + q.toString());
     return Array.isArray(data.days) ? data.days.filter((d) => d.slots && d.slots.length) : [];
   }
-  // Keeps her saved time if it is still open; returns whether it was.
-  function restore(cal, date, min) {
-    const saved = cal.days.find((d) => d.date === date);
-    cal.date = saved ? date : cal.days[0].date;
-    const still = !!saved && saved.slots.includes(min);
-    cal.min = still ? min : null;
-    return still;
+
+  /* —— Booking screen: price card, calendar, slots —— */
+  const cal = { days: [], date: '', min: null, month: '', mode: 'proc', fallback: false };
+  let bookLoad = 0;
+  const bookMode = () => (callPath() ? 'call' : 'proc');
+  const money = (n) => '$' + n;
+
+  function renderPriceCard() {
+    $('pc-title').textContent = DISC ? L(`Reserva hoy y ahorra ${money(DISC)}`, `Book today and save ${money(DISC)}`) : L('Reserva hoy', 'Book today');
+    $('pc-sub').textContent = L(`Tu precio para ${areaDef().noun.es}`, `Your price for ${areaDef().noun.en}`);
+    $('pc-was').textContent = REG ? money(REG) : '';
+    $('pc-was').hidden = !REG;
+    $('pc-now').textContent = money(PRICE);
+    $('pc-note').textContent = callPath()
+      ? L('Hoy no pagas nada: elige tu llamada gratis.', 'You pay nothing today: pick your free call.')
+      : L(`Aparta con un depósito de ${money(DEPOSIT)}. Cuenta para tu precio, quedan ${money(BALANCE)} en tu cita.`, `Hold your spot with a ${money(DEPOSIT)} deposit. It counts toward your price; ${money(BALANCE)} is due at your visit.`);
   }
 
-  /* —— Appointment calendar —— */
-  const cal = { days: [], date: '', min: null };
-  let procLoad = 0;
-
-  function renderProc() {
-    $('days').innerHTML = dayButtons(cal.days, cal.date);
-    $('slots').innerHTML = slotButtons(cal);
-    $('slot-next').disabled = cal.min == null;
+  function renderBookHead() {
+    const call = bookMode() === 'call';
+    $('bk-title').textContent = call
+      ? L(`Elige día y hora para tu llamada gratis con ${SETTER}`, `Pick a day and time for your free call with ${SETTER}`)
+      : L('Elige día y hora de tu cita', 'Pick a day and time for your appointment');
+    $('bk-sub').textContent = call
+      ? L(`Llamada de 15 min con ${SETTER}${SELF ? '' : ', del equipo de ' + ARTIST} · hora (${TZ_LABEL})`, `15-min call with ${SETTER}${SELF ? '' : ' from ' + ARTIST + '’s team'} · time zone ${TZ_LABEL}`)
+      : L(`${ADDRESS} · hora (${TZ_LABEL})`, `${ADDRESS} · time zone ${TZ_LABEL}`);
+    const note = $('bk-review');
+    note.hidden = !oldPigment();
+    note.textContent = CALL_ONLY
+      ? L(`Mencionaste cejas previas. En la llamada ${SETTER} revisa tu caso antes de darte cita.`, `You mentioned prior brows. ${SETTER} will review your case on the call before booking your visit.`)
+      : L(`Mencionaste cejas previas. ${SETTER} te llama primero para revisar tu caso antes de cobrar depósito.`, `You mentioned prior brows. ${SETTER} will call to review your case and photos first, so we don’t take a deposit until it’s confirmed.`);
+    // "Prefer a call?" shows on the deposit side; "ready to book?" on the call side (never when she has to talk first)
+    $('to-call').hidden = call || CALL_ONLY || !!st.call;
+    $('to-call').textContent = L(`¿Prefieres hablar primero con ${SETTER}? Agendar llamada gratis →`, `Prefer to talk with ${SETTER} first? Book a free call →`);
+    $('to-proc').hidden = !call || CALL_ONLY || oldPigment();
+    $('to-proc').textContent = L(`¿Lista para apartar con ${money(DEPOSIT)} de depósito? Ver horarios →`, `Ready to book with a ${money(DEPOSIT)} deposit? See times →`);
+    $('empty-call').textContent = L(`Agendar llamada gratis con ${SETTER}`, `Book a free call with ${SETTER}`);
+    $('bk-next').textContent = call ? L('Reservar mi llamada gratis', 'Book my free call') : L(`Apartar este horario · depósito ${money(DEPOSIT)}`, `Hold this time · ${money(DEPOSIT)} deposit`);
   }
 
-  function procEmpty(msg) {
-    $('slotmsg').textContent = st.call ? msg : msg + L(` Agenda una llamada gratis con ${SETTER} y buscamos una hora.`, ` Book a free call with ${SETTER} and we’ll find a time.`);
-    $('slot-next').hidden = true;
-    $('empty-call').hidden = !!st.call;
-    $('switch-to-call').hidden = true;
+  function renderBook() {
+    const day = cal.days.find((d) => d.date === cal.date);
+    const months = [...new Set(cal.days.map((d) => d.date.slice(0, 7)))];
+    const mi = months.indexOf(cal.month);
+    const [y, m] = cal.month.split('-').map(Number);
+    $('cal-title').textContent = noon(cal.month + '-01').toLocaleDateString(LOCALE, { month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(/^./, (c) => c.toUpperCase()).replace(/ De /, ' de ');
+    $('cal-prev').disabled = mi <= 0;
+    $('cal-next').disabled = mi < 0 || mi >= months.length - 1;
+    $('cal-dow').innerHTML = Array.from({ length: 7 }, (_, i) =>
+      '<span>' + new Date(Date.UTC(2023, 0, 1 + i, 12)).toLocaleDateString(LOCALE, { weekday: 'short', timeZone: 'UTC' }) + '</span>').join('');
+    const open = new Set(cal.days.map((d) => d.date));
+    const lead = new Date(Date.UTC(y, m - 1, 1, 12)).getUTCDay();
+    const dim = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    let cells = '<i></i>'.repeat(lead);
+    for (let d = 1; d <= dim; d++) {
+      const ds = cal.month + '-' + String(d).padStart(2, '0');
+      cells += open.has(ds)
+        ? '<button type="button" class="cd av' + (ds === cal.date ? ' on' : '') + '" data-date="' + ds + '">' + d + '</button>'
+        : '<span class="cd">' + d + '</span>';
+    }
+    $('cal-grid').innerHTML = cells;
+    $('slots').innerHTML = day ? day.slots.map((mn) =>
+      '<button type="button" class="slot' + (cal.min === mn ? ' on' : '') + '" data-min="' + mn + '">' + fmtMin(mn) + '</button>').join('') : '';
+    // Real number of open times that day (from the API), only when it is 3 or fewer
+    const n = day ? day.slots.length : 0;
+    const sc = $('scarcity');
+    sc.hidden = !(n > 0 && n <= 3);
+    sc.textContent = sc.hidden ? '' : n === 1
+      ? L('🔥 Este día está casi lleno, queda 1 espacio', '🔥 This day is almost full, 1 opening left')
+      : L(`🔥 Este día está casi lleno, quedan ${n} espacios`, `🔥 This day is almost full, ${n} openings left`);
+    $('bk-next').disabled = cal.min == null;
   }
 
-  async function loadProcSlots() {
-    const load = ++procLoad;
-    $('slotmsg').textContent = L('Buscando horarios…', 'Looking for times…');
-    $('book-err').textContent = '';
-    $('days').innerHTML = '';
-    $('slots').innerHTML = '';
-    $('slot-next').hidden = false;
-    $('slot-next').disabled = true;
-    $('empty-call').hidden = true;
-    $('switch-to-call').hidden = !!st.call;
+  function renderWindows() {
+    $('windows').innerHTML = WINDOWS.map((w, i) =>
+      '<button type="button" class="slot' + (st.win === i ? ' on' : '') + '" data-win="' + i + '">' + w + '</button>').join('');
+    $('bk-next').disabled = st.win == null;
+  }
+
+  // No times: a call asks for a window instead; a deposit offers the call.
+  function noTimes(call) {
     cal.days = [];
-    cal.min = null;
-    try {
-      const days = await fetchDays('procedure');
-      if (load !== procLoad) return;
-      cal.days = days;
-      if (!days.length) {
-        procEmpty(L('Por ahora no hay horarios en línea.', 'No openings online right now.'));
-        return;
-      }
-      $('slotmsg').textContent = '';
-      if (!restore(cal, st.date, st.min)) { st.date = ''; st.min = null; save(); }
-      renderProc();
-    } catch {
-      if (load === procLoad) procEmpty(L('No pudimos cargar los horarios.', 'We couldn’t load the times.'));
+    cal.fallback = true;
+    $('cal-box').hidden = true;
+    $('scarcity').hidden = true;
+    if (call) {
+      st.callDate = '';
+      st.callMin = null;
+      save();
+      $('fallback').hidden = false;
+      $('slotmsg').textContent = L(`Por ahora no hay horarios libres en línea. Elige cuándo te queda mejor y ${SETTER} te llama para coordinar:`, `No openings online right now. Pick what suits you best and ${SETTER} will call to arrange a time:`);
+      renderWindows();
+    } else {
+      $('slotmsg').textContent = L('Por ahora no hay horarios en línea.', 'No openings online right now.') + (st.call ? '' : L(` Agenda una llamada gratis con ${SETTER} y buscamos una hora.`, ` Book a free call with ${SETTER} and we’ll find a time.`));
+      $('bk-next').hidden = true;
+      $('empty-call').hidden = !!st.call;
     }
   }
 
-  $('days').addEventListener('click', (e) => {
-    const b = e.target.closest('.day');
+  async function loadBook() {
+    const load = ++bookLoad;
+    const call = bookMode() === 'call';
+    cal.mode = call ? 'call' : 'proc';
+    cal.fallback = false;
+    cal.days = [];
+    cal.min = null;
+    renderPriceCard();
+    renderBookHead();
+    $('book-err').textContent = '';
+    $('cal-box').hidden = false;
+    $('fallback').hidden = true;
+    $('empty-call').hidden = true;
+    $('bk-next').hidden = false;
+    $('bk-next').disabled = true;
+    $('scarcity').hidden = true;
+    $('cal-grid').innerHTML = '';
+    $('slots').innerHTML = '';
+    $('slotmsg').textContent = L('Buscando horarios…', 'Looking for times…');
+    try {
+      const days = await fetchDays(call ? 'consult_phone' : 'procedure');
+      if (load !== bookLoad) return;
+      if (!days.length) { noTimes(call); return; }
+      cal.days = days;
+      $('slotmsg').textContent = '';
+      const sd = call ? st.callDate : st.date;
+      const sm = call ? st.callMin : st.min;
+      const saved = days.find((d) => d.date === sd);
+      cal.date = saved ? sd : days[0].date;
+      cal.min = saved && saved.slots.includes(sm) ? sm : null;
+      if (call) st.win = null;
+      if (cal.min == null) { if (call) { st.callDate = ''; st.callMin = null; } else { st.date = ''; st.min = null; } }
+      save();
+      cal.month = cal.date.slice(0, 7);
+      renderBook();
+    } catch {
+      if (load === bookLoad) noTimes(call);
+    }
+  }
+
+  $('cal-grid').addEventListener('click', (e) => {
+    const b = e.target.closest('.cd.av');
     if (!b) return;
     cal.date = b.dataset.date;
     cal.min = null;
-    renderProc();
+    renderBook();
   });
   $('slots').addEventListener('click', (e) => {
     const b = e.target.closest('.slot');
     if (!b) return;
     cal.min = Number(b.dataset.min);
     $('book-err').textContent = '';
-    renderProc();
+    renderBook();
   });
-  $('slot-next').addEventListener('click', () => {
-    if (cal.min == null) return;
-    st.date = cal.date;
-    st.min = cal.min;
+  function stepMonth(dir) {
+    const months = [...new Set(cal.days.map((d) => d.date.slice(0, 7)))];
+    const next = months[months.indexOf(cal.month) + dir];
+    if (!next) return;
+    cal.month = next;
+    const inMonth = cal.days.find((d) => d.date.startsWith(next));
+    cal.date = inMonth.date;
+    cal.min = null;
+    renderBook();
+  }
+  $('cal-prev').addEventListener('click', () => stepMonth(-1));
+  $('cal-next').addEventListener('click', () => stepMonth(1));
+  $('windows').addEventListener('click', (e) => {
+    const b = e.target.closest('.slot');
+    if (!b) return;
+    st.win = Number(b.dataset.win);
     save();
-    go(CONTACT_PROC);
+    renderWindows();
   });
 
-  /* —— Contact and deposit —— */
-  function renderMoney() {
-    const rows = [
-      [PRICE_NAME + ' (total)', '$' + PRICE],
-      [L('Depósito hoy', 'Deposit today'), '$' + DEPOSIT],
-      [L('Resto en tu cita', 'Balance at your visit'), '$' + BALANCE],
-      [L('Retoque (opcional, aparte)', 'Touch-up (optional, separate)'), L(C.touchUp.es, C.touchUp.en)],
-    ];
+  $('bk-next').addEventListener('click', () => {
+    if (at !== 'book') return;
+    if (cal.mode === 'call') {
+      if (cal.fallback) { if (st.win == null) return; }
+      else {
+        if (cal.min == null) return;
+        st.callDate = cal.date;
+        st.callMin = cal.min;
+        st.win = null;
+      }
+      save();
+      go('confirm');
+    } else {
+      if (cal.min == null) return;
+      st.date = cal.date;
+      st.min = cal.min;
+      save();
+      go('pay');
+    }
+  });
+  function switchTo(call) {
+    st.preferCall = call;
+    save();
+    loadBook(); // same screen, other calendar
+  }
+  $('to-call').addEventListener('click', () => switchTo(true));
+  $('empty-call').addEventListener('click', () => switchTo(true));
+  $('to-proc').addEventListener('click', () => switchTo(false));
+
+  /* —— Deposit (Square) —— */
+  function renderPay() {
     const box = $('money');
     box.textContent = '';
+    const rows = [
+      [PRICE_NAME + ' (total)', money(PRICE)],
+      [L('Depósito hoy', 'Deposit today'), money(DEPOSIT)],
+      [L('Resto en tu cita', 'Balance at your visit'), money(BALANCE)],
+      [L('Retoque (opcional, aparte)', 'Touch-up (optional, separate)'), L(C.touchUp.es, C.touchUp.en)],
+    ];
     rows.forEach(([label, value]) => {
       const row = document.createElement('p');
       const a = document.createElement('span');
@@ -706,54 +763,19 @@
       p.textContent = policy;
       box.append(p);
     }
-  }
-
-  function renderPaySum() {
-    const box = $('pay-sum');
-    box.textContent = '';
-    [SERVICE, formatSlot(st.date, st.min), ADDRESS, st.name + ' · ' + st.phone].forEach((text, i) => {
+    const sum = $('pay-sum');
+    sum.textContent = '';
+    [SERVICE, formatSlot(st.date, st.min) + ` (${TZ_LABEL})`, ADDRESS, st.name + ' · ' + st.phone].forEach((text, i) => {
       const p = document.createElement('p');
-      const el = i === 0 ? document.createElement('b') : p;
-      el.textContent = text;
-      if (el !== p) p.append(el);
-      box.append(p);
+      if (i === 0) { const b = document.createElement('b'); b.textContent = text; p.append(b); } else p.textContent = text;
+      sum.append(p);
     });
+    $('pay-deposit').textContent = money(DEPOSIT);
+    $('pay-note').textContent = L(
+      `Terminas el depósito de ${money(DEPOSIT)} de forma segura en Square. Tu horario queda guardado mientras pagas.`,
+      `You finish the ${money(DEPOSIT)} deposit securely on Square. Your time is held while you pay.`,
+    );
   }
-
-  $('flow').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (at === CONTACT_CALL) { $('call-submit').click(); return; }
-    if (at !== CONTACT_PROC) return;
-    const name = $('g-name').value.trim();
-    const phone = $('g-phone').value.trim();
-    const email = $('g-email').value.trim();
-    $('g-err').textContent = '';
-    if (name.length < 2) { $('g-err').textContent = L('Escribe tu nombre.', 'Enter your name.'); return; }
-    if (phone.replace(/\D/g, '').length < 10) { $('g-err').textContent = L('Celular de 10 dígitos.', '10-digit mobile number.'); return; }
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('g-err').textContent = L('Email válido, por favor.', 'Enter a valid email.'); return; }
-    st.name = name;
-    st.phone = phone;
-    st.email = email;
-    st.sms = $('g-sms').checked;
-    save();
-
-    const btn = $('contact-next');
-    btn.disabled = true;
-    const prev = btn.textContent;
-    btn.textContent = L('Guardando…', 'Saving…');
-    try {
-      await saveLead();
-      st.depositContact = true;
-      save();
-      if (at === CONTACT_PROC && !modal.hidden) go(PAY);
-    } catch (err) {
-      $('g-err').textContent = err.message;
-    } finally {
-      btn.disabled = false;
-      btn.textContent = prev;
-    }
-  });
-
   function resetPayButton() {
     $('pay-btn').disabled = false;
     $('pay-btn').textContent = L(`Pagar depósito con Square · $${DEPOSIT}`, `Pay deposit with Square · $${DEPOSIT}`);
@@ -763,7 +785,7 @@
 
   $('pay-btn').addEventListener('click', async () => {
     $('pay-err').textContent = '';
-    if (guard(PAY) !== PAY) { go(PAY); return; }
+    if (guard('pay') !== 'pay') { go('pay'); return; }
     $('pay-btn').disabled = true;
     $('pay-btn').textContent = L('Abriendo Square…', 'Opening Square…');
     try {
@@ -788,169 +810,120 @@
       st.date = '';
       st.min = null;
       save();
-      if (at !== PAY || modal.hidden) return;
-      const loading = show(BOOK_PROC);
-      history.replaceState({ sheet: BOOK_PROC, d: depth }, '');
+      if (at !== 'pay') return;
+      const loading = show('book');
+      history.replaceState({ s: 'book', d: depth }, '');
       await loading;
-      if (at === BOOK_PROC) $('book-err').textContent = L('Ese horario se acaba de ocupar. Elige otro.', 'That time was just taken. Pick another one.');
+      if (at === 'book') $('book-err').textContent = L('Ese horario se acaba de ocupar. Elige otro.', 'That time was just taken. Pick another one.');
     }
   });
 
-  /* —— Call calendar —— */
-  const calCall = { mode: 'slots', days: [], date: '', min: null };
-  let callLoad = 0;
-
-  function renderCall() {
-    $('call-days').innerHTML = dayButtons(calCall.days, calCall.date);
-    $('call-slots').innerHTML = slotButtons(calCall);
-    $('call-slot-next').disabled = calCall.min == null;
+  /* —— Free call: confirm, done —— */
+  function callWhenText(c) {
+    if (c.callDate && c.callMin != null) return formatSlot(c.callDate, c.callMin) + ` (${TZ_LABEL})`;
+    if (c.win != null) return L('Horario preferido: ', 'Preferred window: ') + WINDOWS[c.win];
+    return '';
   }
-  function renderWindows() {
-    $('call-windows').innerHTML = WINDOWS.map((w, i) =>
-      '<button type="button" class="slot' + (st.win === i ? ' on' : '') + '" data-win="' + i + '">' + w + '</button>'
-    ).join('');
-    $('call-slot-next').disabled = st.win == null;
-  }
-  function callFallback() {
-    calCall.mode = 'fallback';
-    st.callDate = '';
-    st.callMin = null;
-    save();
-    $('call-slot-picker').hidden = true;
-    $('call-fallback').hidden = false;
-    renderWindows();
+  function renderConfirm() {
+    $('cf-title').textContent = L(`¿A qué número te llama ${SETTER}?`, `What number should ${SETTER} call?`);
+    $('cf-when').textContent = callWhenText(st);
+    $('cf-phone').textContent = st.phone;
+    $('cf-err').textContent = '';
+    $('cf-submit').textContent = hasCallSlot() ? L('Confirmar mi llamada gratis', 'Confirm my free call') : L('Pedir mi llamada gratis', 'Request my free call');
   }
 
-  async function loadCallSlots() {
-    const load = ++callLoad;
-    calCall.mode = 'slots';
-    calCall.days = [];
-    calCall.min = null;
-    $('call-err').textContent = '';
-    $('call-slot-picker').hidden = false;
-    $('call-fallback').hidden = true;
-    $('call-slotmsg').textContent = L('Buscando horarios…', 'Looking for times…');
-    $('call-days').innerHTML = '';
-    $('call-slots').innerHTML = '';
-    $('call-slot-next').disabled = true;
-    try {
-      const days = await fetchDays('consult_phone');
-      if (load !== callLoad) return;
-      if (!days.length) { callFallback(); return; }
-      calCall.days = days;
-      $('call-slotmsg').textContent = '';
-      st.win = null;
-      if (!restore(calCall, st.callDate, st.callMin)) { st.callDate = ''; st.callMin = null; }
-      save();
-      renderCall();
-    } catch {
-      if (load === callLoad) callFallback();
-    }
-  }
-
-  $('call-days').addEventListener('click', (e) => {
-    const b = e.target.closest('.day');
-    if (!b) return;
-    calCall.date = b.dataset.date;
-    calCall.min = null;
-    renderCall();
-  });
-  $('call-slots').addEventListener('click', (e) => {
-    const b = e.target.closest('.slot');
-    if (!b) return;
-    calCall.min = Number(b.dataset.min);
-    $('call-err').textContent = '';
-    renderCall();
-  });
-  $('call-windows').addEventListener('click', (e) => {
-    const b = e.target.closest('.slot');
-    if (!b) return;
-    st.win = Number(b.dataset.win);
-    save();
-    renderWindows();
-  });
-  $('call-slot-next').addEventListener('click', () => {
-    if (calCall.mode === 'slots') {
-      if (calCall.min == null) return;
-      st.callDate = calCall.date;
-      st.callMin = calCall.min;
-      st.win = null;
-    } else if (st.win == null) {
-      return;
-    }
-    save();
-    go(CONTACT_CALL);
-  });
-
-  $('call-submit').addEventListener('click', async () => {
-    if (at !== CONTACT_CALL) return;
+  $('cf-submit').addEventListener('click', async () => {
+    if (at !== 'confirm') return;
     if (st.call) { go('done'); return; }
-    const name = $('cc-name').value.trim();
-    const phone = $('cc-phone').value.trim();
-    const email = $('cc-email').value.trim();
-    $('cc-err').textContent = '';
-    if (name.length < 2) { $('cc-err').textContent = L('Escribe tu nombre.', 'Enter your name.'); return; }
-    if (phone.replace(/\D/g, '').length < 10) { $('cc-err').textContent = L('Celular de 10 dígitos.', '10-digit mobile number.'); return; }
-    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('cc-err').textContent = L('Email válido o déjalo vacío.', 'Enter a valid email or leave it blank.'); return; }
-    st.name = name;
-    st.phone = phone;
-    st.email = email;
-    st.sms = $('cc-sms').checked;
-    save();
-
-    const btn = $('call-submit');
+    const btn = $('cf-submit');
     const prev = btn.textContent;
     btn.disabled = true;
     btn.textContent = L('Confirmando…', 'Confirming…');
     const slot = hasCallSlot();
+    let caller = '';
     try {
       if (slot) {
-        await saveLead().catch(() => {}); // the booking below saves her too, and shows its own error
         const eid = eventId('sc');
-        await api('/funnel/book', { ...contactBody(), type: 'consult_phone', date: st.callDate, min: st.callMin, eventId: eid });
+        const r = await api('/funnel/book', { ...contactBody(), type: 'consult_phone', date: st.callDate, min: st.callMin, eventId: eid });
         track('Schedule', { content_name: SERVICE }, eid);
+        try { caller = new URL(r.thanksUrl).searchParams.get('c') || ''; } catch {}
       } else {
-        await saveLead();
+        await saveLead(); // again, now with her preferred window in the answers
       }
       st.call = {
-        name, phone, sms: st.sms,
+        name: st.name, phone: st.phone, sms: st.sms,
         callDate: slot ? st.callDate : '', callMin: slot ? st.callMin : null, win: slot ? null : st.win,
       };
       save();
-      if (at === CONTACT_CALL && !modal.hidden) go('done');
+      if (THANKS) {
+        // The confirmation page: her time, calendar buttons and exactly what happens next.
+        const p = new URLSearchParams({ t: slot ? 'call' : 'req', n: st.name.split(' ')[0] || '' });
+        if (slot) { p.set('d', st.callDate); p.set('m', String(st.callMin)); }
+        else if (st.win != null) p.set('w', String(st.win));
+        if (st.sms) p.set('s', '1');
+        if (caller && caller !== '-') p.set('c', caller);
+        window.location.assign(THANKS + '?' + p.toString());
+        return;
+      }
+      if (at === 'confirm') go('done');
     } catch (err) {
       if (!err.taken) {
-        $('cc-err').textContent = err.message;
+        $('cf-err').textContent = err.message;
         return;
       }
       st.callDate = '';
       st.callMin = null;
       save();
-      if (at !== CONTACT_CALL || modal.hidden) return;
-      const loading = show(BOOK_CALL);
-      history.replaceState({ sheet: BOOK_CALL, d: depth }, '');
+      if (at !== 'confirm') return;
+      const loading = show('book');
+      history.replaceState({ s: 'book', d: depth }, '');
       await loading;
-      if (at === BOOK_CALL) $('call-err').textContent = L('Esa hora se acaba de ocupar. Elige otra.', 'That call time was just taken. Pick another one.');
+      if (at === 'book') $('book-err').textContent = L('Esa hora se acaba de ocupar. Elige otra.', 'That call time was just taken. Pick another one.');
     } finally {
       btn.disabled = false;
       btn.textContent = prev;
     }
   });
 
-  /* —— Sticky CTA —— */
-  const sticky = $('sticky');
-  const heroCta = document.querySelector('.hero .js-open');
-  function stickyCheck() {
-    if (!heroCta || !sticky) return;
-    const r = heroCta.getBoundingClientRect();
-    sticky.hidden = r.bottom > 0 && r.top < window.innerHeight;
+  function renderDone() {
+    const c = st.call;
+    const first = (c.name || '').split(' ')[0] || '';
+    const isSlot = c.callDate && c.callMin != null;
+    $('done-title').textContent = isSlot
+      ? L(`¡Listo${first ? ', ' + first : ''}! Tu llamada quedó apartada`, `All set${first ? ', ' + first : ''} · call booked`)
+      : L(`¡Listo${first ? ', ' + first : ''}! Recibimos tu solicitud`, `All set${first ? ', ' + first : ''} · request received`);
+    $('done-when').textContent = callWhenText(c);
+    const promo = C.callPromo ? L(` (promo ${C.callPromo})`, ` (${C.callPromo} special)`) : '';
+    const caller = SELF ? ARTIST : L(`${SETTER}, del equipo de ${ARTIST},`, `${SETTER} from ${ARTIST}’s team`);
+    $('done-desc').textContent = isSlot
+      ? L(`${caller} te llamará a tu celular (${c.phone}) para tu consulta gratis de 15 min${promo}.`, `${caller} will call you at ${c.phone} for your free 15-min consultation${promo}.`)
+      : L(`${caller} se comunicará pronto al ${c.phone} para coordinar tu llamada gratis.`, `${caller} will reach out to ${c.phone} soon to schedule your free consultation.`);
+    const answer = L('Contesta aunque no conozcas el número del estudio.', 'Please answer even if you don’t recognize the studio number.');
+    $('done-fine').textContent = isSlot && c.sms ? L('Te llega confirmación por SMS. ', 'Watch for a confirmation text. ') + answer : answer;
+    $('done-book').hidden = CALL_ONLY || oldPigment();
+    $('done-book').textContent = L(`¿Quieres apartar tu cita ya con ${money(DEPOSIT)}? Ver horarios →`, `Want to book your appointment now with ${money(DEPOSIT)}? See times →`);
   }
-  window.addEventListener('scroll', stickyCheck, { passive: true });
-  stickyCheck();
+  $('done-book').addEventListener('click', () => {
+    st.alsoBook = true;
+    st.preferCall = false;
+    save();
+    go('book');
+  });
 
-  // Back from a cancelled Square checkout (the Worker sends her to ?cancelado=1).
-  if (/[?&]cancelado=1\b/.test(location.search)) {
-    history.replaceState(null, '', location.pathname + location.hash);
-    open(false);
-  }
+  /* —— Page text from config (one source of truth) —— */
+  document.querySelectorAll('[data-fill]').forEach((el) => {
+    const k = el.dataset.fill;
+    if (k === 'hero') {
+      el.textContent = DISC
+        ? L(`¡Felicidades, reclamaste ${money(DISC)} de descuento en cejas Ombré!`, `Congrats on claiming ${money(DISC)} off Ombré brows!`)
+        : L('¡Felicidades, reclamaste tu precio especial en cejas Ombré!', 'Congrats on claiming your special price on Ombré brows!');
+    }
+  });
+
+  // Back from a cancelled Square checkout (the Worker sends her to ?cancelado=1), or a refresh: resume where she was.
+  const cancelled = /[?&]cancelado=1\b/.test(location.search);
+  if (cancelled) history.replaceState(null, '', location.pathname + location.hash);
+  const start = cancelled && st.leadSaved && hasProcSlot() && !callPath() ? 'pay' : firstOpen();
+  show(start);
+  history.replaceState({ s: at, d: 0 }, '');
 })();
