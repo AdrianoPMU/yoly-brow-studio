@@ -85,6 +85,7 @@
     call: null, // her booked (or requested) call: no second one in this session
     alsoBook: false, // she has a call and still chose to pay the deposit
     notify: null, // pregnant / nursing: she asked to be told later
+    hold: null, // her held time while she pays: { date, min, who, at, checkoutUrl, square } (so going back and forth never books twice)
   };
   try {
     const raw = JSON.parse(sessionStorage.getItem(KEY) || 'null');
@@ -219,7 +220,7 @@
     let r;
     const ctl = new AbortController();
     // 15 s for the lead and the slots; /funnel/book (Square checkout, calendar) gets 45 s. C.apiTimeoutMs / C.bookTimeoutMs: test overrides.
-    const limit = path.startsWith('/funnel/book') ? Number(C.bookTimeoutMs) || 45000 : Number(C.apiTimeoutMs) || 15000;
+    const limit = path.startsWith('/funnel/book') || path.startsWith('/funnel/pay') ? Number(C.bookTimeoutMs) || 45000 : Number(C.apiTimeoutMs) || 15000;
     const timer = setTimeout(() => ctl.abort(), limit);
     try {
       r = await fetch(API + path, {
@@ -241,6 +242,8 @@
       const err = new Error(data.error || L('Algo falló. Intenta de nuevo.', 'Something went wrong. Try again.'));
       err.taken = !!data.taken;
       err.soft = r.status >= 500; // server trouble: not her fault, let her through
+      err.status = r.status;
+      err.data = data;
       throw err;
     }
     return data;
@@ -377,8 +380,8 @@
       setProgress(96, L(`Depósito · $${DEPOSIT}`, `Deposit · $${DEPOSIT}`), true);
       if (EXP_OBJ) EXP_OBJ.log('deposit_open');
       $('pay-err').textContent = '';
-      resetPayButton();
       renderPay();
+      preparePay();
     } else if (s === 'confirm') {
       setProgress(96, L(`Confirma tu llamada con ${SETTER}`, `Confirm your call with ${SETTER}`), true);
       renderConfirm();
@@ -817,51 +820,304 @@
     });
     $('pay-deposit').textContent = money(DEPOSIT);
     $('pay-note').textContent = L(
-      `Terminas el depósito de ${money(DEPOSIT)} de forma segura en Square. Tu horario queda guardado mientras pagas.`,
-      `You finish the ${money(DEPOSIT)} deposit securely on Square. Your time is held while you pay.`,
+      `Pagas aquí mismo, seguro con Square: exactamente ${money(DEPOSIT)}, sin cargos extra. Tu horario queda guardado mientras terminas.`,
+      `You pay right here, securely with Square: exactly ${money(DEPOSIT)}, no extra charges. Your time is held while you finish.`,
     );
   }
-  function resetPayButton() {
-    $('pay-btn').disabled = false;
-    $('pay-btn').textContent = L(`Pagar depósito con Square · $${DEPOSIT}`, `Pay deposit with Square · $${DEPOSIT}`);
-  }
-  // Coming back from Square with the browser's back button.
-  window.addEventListener('pageshow', (e) => { if (e.persisted) resetPayButton(); });
+  /* —— Deposit paid inside this page (Square Web Payments SDK) ——
+   * Entering this screen holds her time (POST /funnel/book, the same call as before) and gets what the SDK needs:
+   * wallets on top (Apple Pay, Google Pay, Cash App Pay, Afterpay: each only when Square says it is available here),
+   * then the card form, then "Pagar $X". The server charges (POST /funnel/pay) exactly the deposit it holds for her,
+   * with this studio's own Square account. If the SDK can't load or start, the old hosted checkout link is the fallback. */
+  const SQ_SCRIPT = { production: 'https://web.squarecdn.com/v1/square.js', sandbox: 'https://sandbox.web.squarecdn.com/v1/square.js' };
+  const HOLD_REUSE_MS = 42 * 60 * 1000; // the server frees an unpaid hold at 45 minutes and refuses to charge a minute before
+  const EMB = { built: false, payments: null, card: null, sdk: null, building: null };
+  let payMode = 'loading'; // 'loading' | 'card' | 'fallback' | 'retry'
+  let payRun = 0; // the newest prepare wins
+  let paying = false;
+  let pending = null; // a charge whose answer was lost: the same card token is sent again, so it is never charged twice
+  let walletCount = 0;
 
-  $('pay-btn').addEventListener('click', async () => {
+  const heldCents = () => (st.hold && st.hold.square && st.hold.square.amountCents > 0 ? st.hold.square.amountCents : DEPOSIT * 100);
+  const heldMoney = () => { const c = heldCents(); return '$' + (c % 100 ? (c / 100).toFixed(2) : c / 100); };
+  const who = () => st.phone.replace(/\D/g, '').slice(-10) + '|' + (st.email || '').toLowerCase();
+  const holdFresh = () => !!(st.hold && st.hold.date === st.date && st.hold.min === st.min && st.hold.who === who() && st.hold.checkoutUrl && Date.now() - st.hold.at < HOLD_REUSE_MS);
+
+  function mountPayShell() {
+    const box = document.createElement('div');
+    box.id = 'pay-embed';
+    box.hidden = true;
+    box.innerHTML =
+      '<div class="pay-wallets" id="pay-wallets" hidden>' +
+        '<div id="pay-apple" class="wallet wallet-apple" role="button" tabindex="0" aria-label="Apple Pay" hidden></div>' +
+        '<div id="pay-google" class="wallet" hidden></div>' +
+        '<div id="pay-cash" class="wallet" hidden></div>' +
+        '<div id="pay-after" class="wallet" hidden></div>' +
+        '<p class="pay-or"><span>' + L('o paga con tarjeta', 'or pay with a card') + '</span></p>' +
+      '</div>' +
+      '<div id="pay-card" class="pay-card"></div>';
+    $('pay-err').parentNode.insertBefore(box, $('pay-err'));
+  }
+  mountPayShell();
+
+  function setPayMode(mode) {
+    payMode = mode;
+    const btn = $('pay-btn');
+    btn.disabled = mode === 'loading';
+    btn.classList.toggle('busy', mode === 'loading');
+    btn.textContent = mode === 'loading' ? L('Preparando tu pago…', 'Setting up your payment…')
+      : mode === 'fallback' ? L(`Pagar depósito con Square · ${heldMoney()}`, `Pay deposit with Square · ${heldMoney()}`)
+      : mode === 'retry' ? L('Intentar otra vez', 'Try again')
+      : pending ? L('Reintentar el pago', 'Retry the payment')
+      : L(`Pagar ${heldMoney()}`, `Pay ${heldMoney()}`);
+    $('pay-embed').hidden = mode === 'fallback' || mode === 'retry' || !EMB.built;
+  }
+  function payBusy(on) {
+    paying = on;
+    const btn = $('pay-btn');
+    btn.disabled = on;
+    btn.classList.toggle('busy', on);
+    if (on) btn.textContent = L('Procesando tu pago…', 'Processing your payment…');
+    else setPayMode(payMode);
+  }
+
+  function loadSquare(env) {
+    if (window.Square) return Promise.resolve();
+    if (EMB.sdk) return EMB.sdk;
+    EMB.sdk = new Promise((resolve, reject) => {
+      const el = document.createElement('script');
+      const timer = setTimeout(() => { EMB.sdk = null; reject(new Error('sdk timeout')); }, 12000);
+      el.src = SQ_SCRIPT[env === 'sandbox' ? 'sandbox' : 'production'];
+      el.async = true;
+      el.onload = () => { clearTimeout(timer); window.Square ? resolve() : (EMB.sdk = null, reject(new Error('sdk missing'))); };
+      el.onerror = () => { clearTimeout(timer); EMB.sdk = null; reject(new Error('sdk blocked')); };
+      document.head.appendChild(el);
+    });
+    return EMB.sdk;
+  }
+
+  // Her details from the contact step, for the card's risk check and for Afterpay (it needs a buyer and billing details).
+  function buyerInfo() {
+    const parts = (st.name || '').trim().split(/\s+/);
+    const digits = st.phone.replace(/\D/g, '').slice(-10);
+    return {
+      givenName: parts[0] || '', familyName: parts.slice(1).join(' ') || parts[0] || '',
+      email: st.email || '', phone: digits.length === 10 ? '+1' + digits : '', countryCode: 'US',
+    };
+  }
+  function cardStyle() {
+    const cs = getComputedStyle(document.documentElement);
+    const v = (n, d) => cs.getPropertyValue(n).trim() || d;
+    const ink = v('--ink', '#111'), line = v('--line', '#D9D2C8'), rose = v('--rose', '#9E6356'), muted = v('--muted', '#4A4A4A');
+    const font = v('--sans', 'Inter, Helvetica, Arial, sans-serif');
+    return {
+      '.input-container': { borderColor: line, borderRadius: '8px' },
+      '.input-container.is-focus': { borderColor: rose },
+      '.input-container.is-error': { borderColor: '#B42318' },
+      '.message-text': { color: muted },
+      '.message-icon': { color: muted },
+      '.message-text.is-error': { color: '#B42318' },
+      '.message-icon.is-error': { color: '#B42318' },
+      input: { backgroundColor: '#FFFFFF', color: ink, fontFamily: font, fontSize: '16px' },
+      'input::placeholder': { color: '#8A8580' },
+      'input.is-error': { color: '#B42318' },
+    };
+  }
+
+  // Builds the SDK once per page: the card (required) and each wallet that is available (optional).
+  function buildEmbedded(sq) {
+    if (EMB.built) return Promise.resolve();
+    if (EMB.building) return EMB.building;
+    EMB.building = (async () => {
+      await loadSquare(sq.env);
+      const payments = window.Square.payments(sq.applicationId, sq.locationId);
+      EMB.payments = payments;
+      $('pay-embed').hidden = false;
+      EMB.card = await payments.card({ style: cardStyle() });
+      await EMB.card.attach('#pay-card');
+      EMB.built = true;
+      const total = { amount: (sq.amountCents / 100).toFixed(2), label: L('Depósito', 'Deposit') };
+      const req = (extra) => payments.paymentRequest({ countryCode: 'US', currencyCode: 'USD', total, ...(extra || {}) });
+      const reveal = (id) => { $(id).hidden = false; $('pay-wallets').hidden = false; walletCount++; };
+      await Promise.all([
+        (async () => { // Apple Pay: Safari with a card in Wallet, and only on a domain registered with Square
+          const ap = await payments.applePay(req());
+          reveal('pay-apple');
+          const go = (e) => { e.preventDefault(); walletPay(ap); };
+          $('pay-apple').addEventListener('click', go);
+          $('pay-apple').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') go(e); });
+        })(),
+        (async () => {
+          const gp = await payments.googlePay(req());
+          await gp.attach('#pay-google', { buttonColor: 'black', buttonSizeMode: 'fill', buttonType: 'pay' });
+          reveal('pay-google');
+          $('pay-google').addEventListener('click', () => walletPay(gp));
+        })(),
+        (async () => {
+          // Cash App Pay returns her to this page on a phone: the page opens straight on the payment (?pago=cashapp) and the SDK finishes it.
+          const ca = await payments.cashAppPay(req(), { redirectURL: location.origin + location.pathname + '?pago=cashapp', referenceId: sq.paymentId });
+          await ca.attach('#pay-cash', { shape: 'semiround', width: 'full' });
+          reveal('pay-cash');
+          ca.addEventListener('ontokenization', (ev) => {
+            const d = ev.detail || {};
+            if (d.tokenResult && d.tokenResult.status === 'OK') chargeToken(d.tokenResult.token);
+            else if (d.error) showPayError(L('No pudimos completar el pago con Cash App. Prueba con tarjeta.', 'We could not finish the Cash App payment. Try a card.'));
+          });
+        })(),
+        (async () => { // Afterpay: needs the buyer and billing details, filled from the contact step
+          const b = buyerInfo();
+          const apReq = req({ requestShippingContact: true, billingContact: b, shippingContact: b });
+          apReq.addEventListener('afterpay_shippingaddresschanged', () => ({
+            shippingOptions: [{ id: 'sin-envio', label: L('Sin envío', 'No shipping'), amount: '0.00', total }],
+          }));
+          const af = await payments.afterpayClearpay(apReq);
+          await af.attach('#pay-after');
+          reveal('pay-after');
+          $('pay-after').addEventListener('click', () => walletPay(af));
+        })(),
+      ].map((p) => p.catch(() => null))); // a wallet that is not available here is simply not shown
+    })().finally(() => { EMB.building = null; });
+    return EMB.building;
+  }
+
+  function showPayError(msg) {
+    $('pay-err').textContent = msg;
+  }
+
+  // The hosted Square page: how it always worked. Used when the SDK can't start or the server asks for it.
+  function useFallback(msg) {
+    if (msg) showPayError(msg);
+    setPayMode('fallback');
+  }
+
+  async function holdTime() {
+    const eid = eventId('ic');
+    const r = await api('/funnel/book', { ...contactBody(), type: 'procedure', date: st.date, min: st.min, eventId: eid });
+    if (!r.checkoutUrl) {
+      if (r.thanksUrl) { window.location.assign(r.thanksUrl); return 'redirected'; }
+      throw new Error(L('No se pudo abrir el pago.', 'Could not open payment.'));
+    }
+    track('InitiateCheckout', { content_name: SERVICE, currency: 'USD', value: DEPOSIT }, eid);
+    st.hold = { date: st.date, min: st.min, who: who(), at: Date.now(), checkoutUrl: r.checkoutUrl, square: r.square || null, appointmentId: r.appointmentId || '' };
+    save();
+    return 'held';
+  }
+
+  async function preparePay() {
+    const run = ++payRun;
+    $('pay-err').textContent = '';
+    if (CALL_ONLY || guard('pay') !== 'pay') return;
+    setPayMode('loading');
+    try {
+      if (!holdFresh() && (await holdTime()) === 'redirected') return;
+      if (run !== payRun || at !== 'pay') return;
+      const sq = st.hold.square;
+      if (!sq || !sq.applicationId || !sq.locationId || !sq.paymentId) { useFallback(); return; }
+      try { await buildEmbedded(sq); } catch { useFallback(); return; }
+      if (run !== payRun || at !== 'pay') return;
+      setPayMode('card');
+    } catch (err) {
+      if (run !== payRun) return;
+      if (err.taken) { await backToCalendar(L('Ese horario se acaba de ocupar. Elige otro.', 'That time was just taken. Pick another one.')); return; }
+      showPayError(err.message);
+      setPayMode('retry');
+    }
+  }
+
+  async function backToCalendar(msg) {
+    st.date = '';
+    st.min = null;
+    st.hold = null;
+    save();
+    if (at !== 'pay') return;
+    const loading = show('book');
+    history.replaceState({ s: 'book', d: depth }, '');
+    await loading;
+    if (at === 'book') $('book-err').textContent = msg;
+  }
+
+  // Square tokenizes the card or the wallet; the server charges. The amount is never sent: the server reads it from its own payment.
+  async function walletPay(source) {
+    if (paying || payMode !== 'card') return;
+    if (pending) { resubmit(); return; }
+    payBusy(true);
+    let tr;
+    try { tr = await source.tokenize(); } catch { tr = { status: 'Error' }; }
+    if (!tr || tr.status !== 'OK') {
+      payBusy(false);
+      if (tr && tr.status !== 'Cancel' && tr.status !== 'Abort') showPayError(L('No se pudo completar con ese método. Prueba con tarjeta.', 'That payment method could not finish. Try a card.'));
+      return;
+    }
+    await chargeToken(tr.token);
+  }
+
+  async function cardPay() {
+    if (paying || payMode !== 'card' || !EMB.card) return;
+    if (pending) { resubmit(); return; }
+    payBusy(true);
+    let tr;
+    try {
+      tr = await EMB.card.tokenize({
+        amount: (heldCents() / 100).toFixed(2), currencyCode: 'USD', intent: 'CHARGE', customerInitiated: true, sellerKeyedIn: false,
+        billingContact: buyerInfo(),
+      });
+    } catch { tr = { status: 'Error' }; }
+    if (!tr || tr.status !== 'OK') {
+      payBusy(false);
+      showPayError(L('Revisa los datos de tu tarjeta e intenta otra vez.', 'Check your card details and try again.'));
+      return;
+    }
+    await chargeToken(tr.token);
+  }
+
+  function resubmit() { if (pending) chargeToken(pending.sourceId); }
+
+  async function chargeToken(sourceId) {
+    if (!st.hold || !st.hold.square) { useFallback(); return; }
+    $('pay-err').textContent = '';
+    if (!paying) payBusy(true);
+    pending = { sourceId };
+    const b = buyerInfo();
+    try {
+      const r = await api('/funnel/pay', {
+        studio: C.studio, funnel: C.funnel, paymentId: st.hold.square.paymentId, sourceId, lang: EN ? 'en' : 'es',
+        buyer: { givenName: b.givenName, familyName: b.familyName, email: b.email },
+      });
+      pending = null;
+      $('pay-btn').textContent = L('¡Listo! Confirmando tu cita…', 'Done! Confirming your booking…');
+      if (r.thanksUrl) { window.location.assign(r.thanksUrl); return; }
+      throw new Error(L('No pudimos confirmar tu pago.', 'We could not confirm your payment.'));
+    } catch (err) {
+      const d = err.data || {};
+      if (d.fallback) { pending = null; payBusy(false); useFallback(L('No pudimos abrir el pago aquí. Puedes pagar el mismo depósito en la página de Square.', 'We could not open the payment here. You can pay the same deposit on Square’s page.')); return; }
+      if (d.expired || err.status === 404) {
+        pending = null; payBusy(false);
+        await backToCalendar(L('Se acabó el tiempo para apartar ese horario. Elige tu horario otra vez y paga enseguida.', 'The time to hold that slot ran out. Pick your time again and pay right away.'));
+        return;
+      }
+      if (err.status && err.status < 500 && !d.busy) {
+        // Declined or refused: nothing was charged. She can try another card.
+        pending = null; payBusy(false); showPayError(err.message); return;
+      }
+      // No answer (connection, timeout, server): the charge may have gone through. The same card token is sent again on
+      // the next tap and Square returns the first result, so she is never charged twice.
+      payBusy(false);
+      showPayError(d.busy ? err.message : L(
+        'No pudimos confirmar tu pago. Toca "Reintentar el pago": no se cobra dos veces. Si te llega un texto de confirmación, ya quedó.',
+        'We could not confirm your payment. Tap "Retry the payment": you are never charged twice. If you get a confirmation text, it went through.',
+      ));
+    }
+  }
+
+  $('pay-btn').addEventListener('click', () => {
     $('pay-err').textContent = '';
     if (guard('pay') !== 'pay') { go('pay'); return; }
-    $('pay-btn').disabled = true;
-    $('pay-btn').textContent = L('Abriendo Square…', 'Opening Square…');
-    try {
-      const eid = eventId('ic');
-      const r = await api('/funnel/book', { ...contactBody(), type: 'procedure', date: st.date, min: st.min, eventId: eid });
-      if (r.checkoutUrl) {
-        track('InitiateCheckout', { content_name: SERVICE, currency: 'USD', value: DEPOSIT }, eid);
-        window.location.assign(r.checkoutUrl);
-        return;
-      }
-      if (r.thanksUrl) {
-        window.location.assign(r.thanksUrl);
-        return;
-      }
-      throw new Error(L('No se pudo abrir el pago.', 'Could not open payment.'));
-    } catch (err) {
-      resetPayButton();
-      if (!err.taken) {
-        $('pay-err').textContent = err.message;
-        return;
-      }
-      st.date = '';
-      st.min = null;
-      save();
-      if (at !== 'pay') return;
-      const loading = show('book');
-      history.replaceState({ s: 'book', d: depth }, '');
-      await loading;
-      if (at === 'book') $('book-err').textContent = L('Ese horario se acaba de ocupar. Elige otro.', 'That time was just taken. Pick another one.');
-    }
+    if (payMode === 'fallback') { if (st.hold && st.hold.checkoutUrl) window.location.assign(st.hold.checkoutUrl); return; }
+    if (payMode === 'retry') { preparePay(); return; }
+    cardPay();
   });
+  // Coming back from Square's page (fallback) with the browser's back button.
+  window.addEventListener('pageshow', (e) => { if (e.persisted && at === 'pay' && payMode !== 'fallback') preparePay(); });
 
   /* —— Free call: confirm, done —— */
   function callWhenText(c) {
@@ -968,7 +1224,9 @@
   // Back from a cancelled Square checkout (the Worker sends her to ?cancelado=1), or a refresh: resume where she was.
   const cancelled = /[?&]cancelado=1\b/.test(location.search);
   if (cancelled) history.replaceState(null, '', location.pathname + location.hash);
-  const start = cancelled && st.leadSaved && hasProcSlot() && !callPath() ? 'pay' : firstOpen();
+  // Back from Cash App Pay on a phone (?pago=cashapp, kept in the address: the SDK reads the return from it): straight onto the payment.
+  const cashReturn = /[?&]pago=cashapp\b/.test(location.search);
+  const start = (cancelled || cashReturn) && st.leadSaved && hasProcSlot() && !callPath() ? 'pay' : firstOpen();
   show(start);
   history.replaceState({ s: at, d: 0 }, '');
 })();

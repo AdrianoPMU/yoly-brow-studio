@@ -15,3 +15,8 @@ zone_name = "yolybrowstudio.com"
 [[routes]]
 pattern = "yolybrowstudio.com/f/yoly-brow-studio/reserva*"
 zone_name = "yolybrowstudio.com"
+
+# Apple Pay on the deposit form: Square's domain verification file
+[[routes]]
+pattern = "yolybrowstudio.com/.well-known/apple-developer-merchantid-domain-association"
+zone_name = "yolybrowstudio.com"
