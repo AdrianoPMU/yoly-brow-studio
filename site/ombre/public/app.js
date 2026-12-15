@@ -11,6 +11,8 @@
  * Split tests: exp.js sets C.exp (object, apertura_v1: arm A = call only, arm B/C = this flow);
  * C.exp = 'preguntas_v2' (string, Jami) = arm A full quiz · arm B short quiz (no age, near or seriousness question).
  * <html data-thanks="gracias/">: after a call is booked or requested she goes to that confirmation page.
+ * "You're booked": after a paid deposit this page shows its own confirmation (?gracias=1&a=&p=), and after a call too when
+ * there is no data-thanks page. ?oferta=<token> (win-back text or email): an extra $ off, decided by the server.
  */
 (() => {
   'use strict';
@@ -87,13 +89,31 @@
 
   const KEY = C.storageKey + (EN ? '_en' : '_es') + (ARM ? '_' + ARM : '');
   const LEAD_KEY = C.storageKey + '_lead'; // shared by the Spanish and English pages
-  const BALANCE = PRICE - DEPOSIT;
   const REG = Number(C.regularPrice) > PRICE ? Number(C.regularPrice) : 0; // struck-through price ("normal")
   // Headline discount, rounded DOWN (config discountLabel); falls back to the real difference rounded down to $50
   const DISC = REG ? (Number(C.discountLabel) > 0 ? Number(C.discountLabel) : Math.floor((REG - PRICE) / 50) * 50) : 0;
   const SELF = SETTER === ARTIST; // she makes her own calls
   const TZ_LABEL = C.tzLabel || 'ET';
   const PRICE_NAME = L(C.priceName.es, C.priceName.en);
+
+  // —— Win-back link (?oferta=<token>): the server says what it is worth, the page only shows it ——
+  const URL_Q = new URLSearchParams(location.search);
+  const LINK = window.LINK || {}; // the link's tokens, taken out of the address by index.html
+  const OFFER_KEY = C.storageKey + '_oferta';
+  // Kept on this device so a reload, or the trip to Square and back, doesn't lose it.
+  const OFFER_TOKEN = (() => {
+    if (!(DEPOSIT > 0)) return '';
+    const ok = (t) => /^[0-9a-f-]{36}\.[\w-]{32}$/i.test(t || '');
+    let t = LINK.oferta || URL_Q.get('oferta');
+    try {
+      if (ok(t)) localStorage.setItem(OFFER_KEY, t);
+      else t = localStorage.getItem(OFFER_KEY);
+    } catch {}
+    return ok(t) ? t : '';
+  })();
+  let offer = null; // { amountCents, newPriceCents, expiresAt, ... }; null = the normal price
+  const priceNow = () => (offer ? offer.newPriceCents / 100 : PRICE);
+  const offerOff = () => (offer ? moneyF(offer.amountCents / 100) : '');
 
   // —— Quiz ——
   const AREA_DEFS = {
@@ -130,7 +150,7 @@
   // What the payment screen needs lives ALSO in localStorage for those 42 minutes: coming back from Cash App (or any app that
   // opens this page in another tab, where sessionStorage is empty) must not lose her place or her hold. Cleared once she pays.
   const HOLD_KEY = KEY + '_hold';
-  const HELD_FIELDS = ['a', 'name', 'phone', 'email', 'sms', 'leadSaved', 'date', 'min', 'preferCall', 'alsoBook', 'hold'];
+  const HELD_FIELDS = ['a', 'name', 'phone', 'email', 'sms', 'leadSaved', 'date', 'min', 'preferCall', 'alsoBook', 'hold', 'offerSeen'];
   const holdAlive = (h) => !!(h && typeof h.at === 'number' && Date.now() - h.at < HOLD_REUSE_MS);
   const clearKept = () => { try { localStorage.removeItem(HOLD_KEY); } catch {} };
   // Her health answer (pregnancy / breastfeeding) is never written to localStorage. Only her other answers are kept; she can only be
@@ -411,6 +431,8 @@
 
   function setPane(name) {
     SCREENS.forEach((k) => { $('s-' + k).hidden = k !== name; });
+    if ($('s-ty')) $('s-ty').hidden = true;
+    if ($('offer-bar')) $('offer-bar').hidden = false;
     $('head').hidden = !(name === 'q' || name === 'contact');
     $('pwrap').hidden = !(name === 'q' || name === 'contact' || name === 'book' || name === 'pay' || name === 'confirm');
     $('secure').hidden = name === 'no' || name === 'done';
@@ -641,14 +663,20 @@
   const money = (n) => '$' + n;
 
   function renderPriceCard() {
-    $('pc-title').textContent = DISC ? L(`Reserva y ahorra ${money(DISC)}`, `Book and save ${money(DISC)}`) : L('Reserva hoy', 'Book today');
+    $('pc-title').textContent = offer ? L(`Tienes ${offerOff()} extra de descuento`, `You have an extra ${offerOff()} off`)
+      : DISC ? L(`Reserva y ahorra ${money(DISC)}`, `Book and save ${money(DISC)}`) : L('Reserva hoy', 'Book today');
     $('pc-sub').textContent = L(`Tu precio para ${areaDef().noun.es}`, `Your price for ${areaDef().noun.en}`);
-    $('pc-was').textContent = REG ? money(REG) : '';
-    $('pc-was').hidden = !REG;
-    $('pc-now').textContent = money(PRICE);
+    $('pc-was').textContent = offer ? money(PRICE) : REG ? money(REG) : '';
+    $('pc-was').hidden = !(offer || REG);
+    $('pc-now').textContent = moneyF(priceNow());
+    let tag = $('pc-tag');
+    if (!offer) { if (tag) tag.remove(); } else {
+      if (!tag) { tag = node('em', 'offer-tag'); tag.id = 'pc-tag'; $('pc-now').parentNode.append(tag); }
+      tag.textContent = `-${offerOff()} extra`;
+    }
     $('pc-note').textContent = callPath()
       ? L('Hoy no pagas nada: elige tu llamada gratis.', 'You pay nothing today: pick your free call.')
-      : L(`Aparta con un depósito de ${money(DEPOSIT)}. Cuenta para tu precio, quedan ${money(BALANCE)} en tu cita.`, `Hold your spot with a ${money(DEPOSIT)} deposit. It counts toward your price; ${money(BALANCE)} is due at your visit.`);
+      : L(`Aparta con un depósito de ${money(DEPOSIT)}. Cuenta para tu precio, quedan ${moneyF(priceNow() - DEPOSIT)} en tu cita.`, `Hold your spot with a ${money(DEPOSIT)} deposit. It counts toward your price; ${moneyF(priceNow() - DEPOSIT)} is due at your visit.`);
   }
 
   function renderBookHead() {
@@ -861,9 +889,10 @@
     box.textContent = '';
     const dep = depositNow();
     const rows = [
-      [PRICE_NAME + ' (total)', money(PRICE)],
+      ...(offer ? [[PRICE_NAME, money(PRICE)], [L('Descuento extra', 'Extra discount'), '-' + offerOff()], [L('Tu total', 'Your total'), moneyF(priceNow())]]
+        : [[PRICE_NAME + ' (total)', money(PRICE)]]),
       [L('Depósito hoy', 'Deposit today'), moneyF(dep)],
-      [L('Resto en tu cita', 'Balance at your visit'), moneyF(Math.max(0, PRICE - dep))],
+      [L('Resto en tu cita', 'Balance at your visit'), moneyF(Math.max(0, priceNow() - dep))],
       [L('Retoque (opcional, aparte)', 'Touch-up (optional, separate)'), L(C.touchUp.es, C.touchUp.en)],
     ];
     rows.forEach(([label, value]) => {
@@ -910,6 +939,7 @@
   let paying = false;
   let pending = null; // a charge whose answer was lost or unclear: the same card token is sent again, so it is never charged twice
   let holdRun = null; // the hold being made right now (two taps share it)
+  let priceUp = 0; // her new total (cents) when the offer she saw isn't on the hold
 
   // What she is shown: the server's deposit (payconfig, then the hold's own answer), else config.js.
   const heldCents = () => (st.hold && st.hold.square && st.hold.square.amountCents > 0 ? st.hold.square.amountCents
@@ -923,7 +953,7 @@
   const DOUBT_MS = 4 * 60 * 1000;
   const inDoubt = () => !!(st.hold && typeof st.hold.doubt === 'number' && Date.now() - st.hold.doubt < DOUBT_MS);
   const setDoubt = (on) => { if (!st.hold) return; if (on) st.hold.doubt = Date.now(); else delete st.hold.doubt; save(); };
-  const holdFresh = () => !!(st.hold && st.hold.date === st.date && st.hold.min === st.min && st.hold.who === who() && st.hold.checkoutUrl && holdAlive(st.hold));
+  const holdFresh = () => !!(st.hold && st.hold.date === st.date && st.hold.min === st.min && st.hold.who === who() && (st.hold.oferta || '') === OFFER_TOKEN && st.hold.checkoutUrl && holdAlive(st.hold));
 
   function mountPayShell() {
     const box = document.createElement('div');
@@ -1111,14 +1141,22 @@
   async function holdTime() {
     const eid = eventId('ic');
     // Her earlier unpaid hold (another time, other contact details) is released by the server when this one is made.
-    const r = await api('/funnel/book', { ...contactBody(), type: 'procedure', date: st.date, min: st.min, eventId: eid });
+    // ownThanks: this page shows its own confirmation, so Square's page may send her back here.
+    const r = await api('/funnel/book', { ...contactBody(), type: 'procedure', date: st.date, min: st.min, eventId: eid, ownThanks: true, ...(OFFER_TOKEN ? { oferta: OFFER_TOKEN } : {}) });
     if (!r.checkoutUrl) {
       if (r.thanksUrl) { window.location.assign(r.thanksUrl); return 'redirected'; }
       throw new Error(L('No se pudo abrir el pago.', 'Could not open payment.'));
     }
     track('InitiateCheckout', { content_name: SERVICE, currency: 'USD', value: r.square && r.square.amountCents > 0 ? r.square.amountCents / 100 : DEPOSIT }, eid);
-    st.hold = { date: st.date, min: st.min, who: who(), at: Date.now(), checkoutUrl: r.checkoutUrl, square: r.square || null, appointmentId: r.appointmentId || '' };
+    st.hold = { date: st.date, min: st.min, who: who(), oferta: OFFER_TOKEN, at: Date.now(), checkoutUrl: r.checkoutUrl, square: r.square || null, appointmentId: r.appointmentId || '' };
+    // The server decides: a link that ran out, was used or belongs to another number books at the normal price.
+    // If she was shown the offer's price, this tap must not charge: offerGone() tells her the new total first.
+    const total = r.totalCents > 0 ? r.totalCents : Math.round(PRICE * 100);
+    priceUp = !r.winback && st.offerSeen && total > st.offerSeen ? total : 0;
+    if (priceUp) st.offerSeen = 0;
     save();
+    if (offer && !r.winback) setOffer(null);
+    else if (!offer && r.winback) loadOffer();
     return st.hold;
   }
   // The hold she has, or a new one. Two taps at once share one call. Returns the hold, 'redirected', or null (an error was shown).
@@ -1137,6 +1175,14 @@
   function noSquare(h) {
     if (h.square && h.square.paymentId) return false;
     useFallback(L(`No pudimos abrir el pago aquí. Puedes pagar los mismos ${heldMoney()}, sin cargos extra, en la página segura de Square.`, `We could not open the payment here. You can pay the same ${heldMoney()}, no extra charges, on Square’s secure page.`));
+    return true;
+  }
+  // The offer ran out between the screen and the tap: she reads the new total and decides. true = stop, nothing is charged.
+  function offerGone() {
+    if (!priceUp) return false;
+    const total = moneyF(priceUp / 100);
+    priceUp = 0;
+    showPayError(L(`Tu total es ${total}. Toca Pagar para apartar.`, `Your total is ${total}. Tap Pay to book.`), true);
     return true;
   }
   // The server's own amount for her payment can differ from what the form showed (a code, a price test): she sees it before any
@@ -1224,7 +1270,7 @@
     showPayError('');
     const h = await ensureHold();
     if (!h || h === 'redirected') { payBusy(false); return; }
-    if (noSquare(h) || amountChanged(h)) { payBusy(false); return; }
+    if (offerGone() || noSquare(h) || amountChanged(h)) { payBusy(false); return; }
     let tr;
     try {
       tr = await EMB.card.tokenize({
@@ -1244,7 +1290,7 @@
   async function payWithToken(holdP, token) {
     const h = await holdP;
     if (!h || h === 'redirected') { payBusy(false); return; }
-    if (noSquare(h) || amountChanged(h)) { payBusy(false); return; }
+    if (offerGone() || noSquare(h) || amountChanged(h)) { payBusy(false); return; }
     await chargeToken(token);
   }
   // Cash App Pay (only when enabled): its token arrives on its own, after the phone round trip.
@@ -1293,7 +1339,11 @@
     save();
     clearKept();
     $('pay-btn').textContent = L('¡Listo! Confirmando tu cita…', 'Done! Confirming your booking…');
-    window.location.assign(thanksUrl);
+    let q = null;
+    try { q = new URL(thanksUrl, location.href).searchParams; } catch {}
+    const a = q && q.get('a'), p = q && q.get('p');
+    // This page's own confirmation (same look, her language). Without the ids, the server's link.
+    window.location.assign(a && p ? location.pathname + '?' + new URLSearchParams({ gracias: '1', a, p }) : thanksUrl);
   }
 
   async function chargeToken(sourceId) {
@@ -1347,6 +1397,7 @@
     const h = await ensureHold();
     if (h === 'redirected') return;
     payBusy(false);
+    if (h && offerGone()) return;
     if (h && h.checkoutUrl) window.location.assign(h.checkoutUrl);
   }
 
@@ -1389,18 +1440,20 @@
     btn.textContent = L('Confirmando…', 'Confirming…');
     const slot = hasCallSlot();
     let caller = '';
+    let proof = {}; // what lets this page read the booked call back (the server's signed view token)
     try {
       if (slot) {
         const eid = eventId('sc');
         const r = await api('/funnel/book', { ...contactBody(), type: 'consult_phone', date: st.callDate, min: st.callMin, eventId: eid });
         track('Schedule', { content_name: SERVICE }, eid);
+        if (r.viewToken && r.appointmentId) proof = { appointmentId: r.appointmentId, viewToken: r.viewToken };
         try { caller = new URL(r.thanksUrl).searchParams.get('c') || ''; } catch {}
       } else {
         await saveLead(); // again, now with her preferred window in the answers
       }
       st.call = {
         name: st.name, phone: st.phone, sms: st.sms,
-        callDate: slot ? st.callDate : '', callMin: slot ? st.callMin : null, win: slot ? null : st.win,
+        callDate: slot ? st.callDate : '', callMin: slot ? st.callMin : null, win: slot ? null : st.win, ...proof,
       };
       save();
       if (THANKS) {
@@ -1450,13 +1503,254 @@
     $('done-fine').textContent = isSlot && c.sms ? L('Te llega confirmación por SMS. ', 'Watch for a confirmation text. ') + answer : answer;
     $('done-book').hidden = CALL_ONLY || oldPigment();
     $('done-book').textContent = L(`¿Quieres apartar tu cita ya con ${money(DEPOSIT)}? Ver horarios →`, `Want to book your appointment now with ${money(DEPOSIT)}? See times →`);
+    if (c.viewToken && c.appointmentId) showCallThanks(c);
   }
-  $('done-book').addEventListener('click', () => {
+  function bookAfterCall() {
     st.alsoBook = true;
     st.preferCall = false;
     save();
     go('book');
-  });
+  }
+  $('done-book').addEventListener('click', bookAfterCall);
+
+  /* —— The extra $ off from a win-back link —— */
+  function paintHero() {
+    const el = document.querySelector('[data-fill="hero"]');
+    if (!el) return;
+    el.textContent = offer
+      ? L(`¡Tienes ${offerOff()} extra de descuento en cejas Ombré!`, `You have an extra ${offerOff()} off Ombré brows!`)
+      : DISC
+        ? L(`¡Felicidades, reclamaste ${money(DISC)} de descuento en cejas Ombré!`, `Congrats on claiming ${money(DISC)} off Ombré brows!`)
+        : L('¡Felicidades, reclamaste tu precio especial en cejas Ombré!', 'Congrats on claiming your special price on Ombré brows!');
+  }
+  function setOffer(v) {
+    offer = v;
+    if (v) { st.offerSeen = v.newPriceCents; save(); } // the price she has been shown (offerGone)
+    let bar = $('offer-bar');
+    if (!offer) { if (bar) bar.remove(); } else {
+      if (!bar) {
+        bar = node('div', 'offer-bar');
+        bar.id = 'offer-bar';
+        const top = document.querySelector('.v8-top');
+        if (top) top.after(bar); else document.body.prepend(bar);
+      }
+      const until = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: C.tz }).format(new Date(offer.expiresAt));
+      bar.textContent = '';
+      bar.append(node('b', null, `-${offerOff()} extra`), node('span', null, L(`Tu precio: ${moneyF(priceNow())} en vez de ${money(PRICE)} · hasta el ${until}`, `Your price: ${moneyF(priceNow())} instead of ${money(PRICE)} · until ${until}`)));
+    }
+    paintHero();
+    renderPriceCard();
+    if (at === 'pay') renderPay();
+  }
+  async function loadOffer() {
+    if (!OFFER_TOKEN) return;
+    try {
+      const r = await api('/funnel/winback', { studio: C.studio, funnel: C.funnel, token: OFFER_TOKEN });
+      if (r && r.active && r.newPriceCents > 0) setOffer(r);
+      else if (r) { // over or not hers: the normal price, no message
+        try { localStorage.removeItem(OFFER_KEY); } catch {}
+        // She now sees the normal price. Not on the way back from Cash App: she tapped pay while seeing the offer.
+        if (!/[?&]pago=cashapp\b/.test(location.search)) { st.offerSeen = 0; save(); }
+      }
+    } catch {}
+  }
+
+  /* —— "You're booked" ——
+   * After a paid deposit (?gracias=1&a=<appointment>&p=<payment token>) and after booking a call. Everything shown about the
+   * booking comes from the server (/funnel/confirm checks the token), never from the address. Only her first name. */
+  function node(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function anchor(cls, href, text, outside) {
+    const a = node('a', cls, text);
+    a.href = href;
+    if (outside) { a.target = '_blank'; a.rel = 'noopener'; }
+    return a;
+  }
+  const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const igUrl = () => `https://www.instagram.com/${C.instagram}/`;
+  const phoneText = (e164) => { const d = String(e164).replace(/\D/g, '').slice(-10); return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`; };
+
+  function tyShell() {
+    let box = $('s-ty');
+    if (!box) {
+      box = node('div');
+      box.id = 's-ty';
+      $('back').before(box);
+    }
+    SCREENS.forEach((k) => { $('s-' + k).hidden = true; });
+    ['head', 'pwrap', 'back', 'secure'].forEach((k) => { $(k).hidden = true; });
+    if ($('offer-bar')) $('offer-bar').hidden = true;
+    box.hidden = false;
+    box.textContent = '';
+    window.scrollTo(0, 0);
+    return box;
+  }
+  function tyMessage(title, text, again) {
+    const s = node('section', 'screen ty');
+    s.append(node('h2', 'ty-title', title), node('p', 'ty-lead', text));
+    if (again) s.append(anchor('cbtn', location.pathname, again));
+    if (C.instagram) { const p = node('p', 'ty-contact'); p.append(anchor(null, igUrl(), '@' + C.instagram, true)); s.append(p); }
+    tyShell().append(s);
+  }
+
+  function calendarLinks(id, b, title, details, where) {
+    const start = new Date(b.startsAt);
+    const end = new Date(start.getTime() + (b.minutes || 60) * 60000);
+    const stamp = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const g = new URLSearchParams({ action: 'TEMPLATE', text: title, dates: `${stamp(start)}/${stamp(end)}`, details, location: where, ctz: b.timezone || C.tz });
+    const e = (v) => String(v).replace(/[\\,;]/g, (c) => '\\' + c).replace(/\n/g, '\\n');
+    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//agenda-llena//promo//ES', 'BEGIN:VEVENT',
+      `UID:${id}@${location.hostname}`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,
+      `SUMMARY:${e(title)}`, `DESCRIPTION:${e(details)}`, `LOCATION:${e(where)}`,
+      'BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY', `DESCRIPTION:${e(title)}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    const row = node('div', 'ty-cal');
+    const file = anchor(null, 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics), L('Agregar a iPhone / Outlook', 'Add to iPhone / Outlook'));
+    file.setAttribute('download', 'cita.ics');
+    row.append(anchor(null, 'https://calendar.google.com/calendar/render?' + g, L('Agregar a Google Calendar', 'Add to Google Calendar'), true), file);
+    return row;
+  }
+
+  // b: the server's booking. texts: she ticked the text box in this visit.
+  function renderThanks(id, b, texts) {
+    const call = b.kind === 'call';
+    const tz = b.timezone || C.tz;
+    const when = new Date(b.startsAt);
+    const day = upper(new Intl.DateTimeFormat(LOCALE, { weekday: 'long', month: 'long', day: 'numeric', timeZone: tz }).format(when));
+    const zone = tz === C.tz ? TZ_LABEL : (new Intl.DateTimeFormat('en-US', { timeZoneName: 'short', timeZone: tz }).formatToParts(when).find((x) => x.type === 'timeZoneName') || {}).value || '';
+    const time = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: tz }).format(when) + (zone ? ` (${zone})` : '');
+    const address = call ? '' : b.address || ADDRESS;
+    const service = call ? L(`Llamada gratis de ${b.minutes} min`, `Free ${b.minutes}-min call`) : b.service;
+
+    const s = node('section', 'screen ty');
+    const check = node('div', 'ty-check', '✓');
+    check.setAttribute('aria-hidden', 'true');
+    s.append(check, node('h2', 'ty-title', call
+      ? L('¡Listo, tu llamada quedó confirmada!', 'Done, your call is confirmed!')
+      : L('¡Listo, tu cita quedó confirmada!', 'Done, your appointment is confirmed!')));
+    if (b.firstName) {
+      const hello = node('p', 'ty-lead', call ? L(`${b.firstName}, hablamos pronto.`, `${b.firstName}, talk soon.`) : L(`${b.firstName}, te esperamos.`, `${b.firstName}, see you soon.`));
+      hello.setAttribute('data-ph-mask', ''); // her name stays out of the session replay
+      s.append(hello);
+    }
+
+    const card = node('dl', 'ty-card');
+    const row = (k, v) => { const d = node('div'); const dd = node('dd'); dd.append(v); d.append(node('dt', null, k), dd); card.append(d); };
+    row(L('Servicio', 'Service'), service);
+    row(L('Día', 'Day'), day);
+    row(L('Hora', 'Time'), time);
+    if (address) row(L('Dónde', 'Where'), anchor(null, 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address), address, true));
+    s.append(card);
+
+    if (!call && typeof b.balanceCents === 'number') {
+      const box = node('div', 'money');
+      const line = (k, v) => { const p = node('p'); p.append(node('span', null, k), node('b', null, v)); box.append(p); };
+      const c = (x) => moneyF(x / 100);
+      line(b.discountCents > 0 ? L(`Tu precio (con ${c(b.discountCents)} de descuento)`, `Your price (${c(b.discountCents)} off)`) : L('Tu precio', 'Your price'), c(b.priceCents));
+      line(L('Depósito pagado', 'Deposit paid'), c(b.paidCents));
+      line(L('Resto en tu cita', 'Balance at your visit'), c(b.balanceCents));
+      s.append(box);
+    }
+
+    const title = `${call ? L('Llamada gratis', 'Free call') : service} · ${ARTIST}`;
+    const details = [call ? L('Te llamamos a tu celular.', 'We will call your phone.') : '', b.phone ? L(`Dudas: ${phoneText(b.phone)}`, `Questions: ${phoneText(b.phone)}`) : ''].filter(Boolean).join(' ');
+    s.append(calendarLinks(id, b, title, details, call ? L('Llamada a tu celular', 'Phone call') : address));
+
+    const next = node('div', 'ty-next');
+    const list = node('ul');
+    const li = (text) => list.append(node('li', null, text));
+    if (call) {
+      const caller = SELF ? ARTIST : L(`${SETTER}, del equipo de ${ARTIST},`, `${SETTER} from ${ARTIST}’s team`);
+      li(L(`${caller} te llama a tu celular a esa hora. Contesta aunque no conozcas el número.`, `${caller} will call your phone at that time. Please answer even if you don’t know the number.`));
+      if (texts) li(L('Tu texto de confirmación va en camino.', 'Your confirmation text is on its way.'));
+    } else {
+      li(texts && b.phone ? L('Tu texto de confirmación va en camino.', 'Your confirmation text is on its way.')
+        : L('Si marcaste la casilla de mensajes, te llega la confirmación por texto.', 'If you ticked the text box, your confirmation arrives by text.'));
+      // General prep: each artist confirms it for her studio.
+      li(L(`24 horas antes: evita el alcohol y los anticoagulantes como la aspirina. Si tomas alguno con receta médica, no lo suspendas: avísale a ${ARTIST}.`, `24 hours before: skip alcohol and blood thinners like aspirin. If one is prescribed to you, don’t stop it: tell ${ARTIST}.`));
+      if (when - Date.now() >= 14 * 864e5) li(L('2 semanas antes: nada de bronceado ni bótox cerca de la zona.', '2 weeks before: no tanning or botox near the area.'));
+    }
+    (b.policy || []).forEach(li); // the studio's own reschedule / no-show words, when the app has them
+    next.append(node('h3', null, L('Qué sigue', 'What’s next')), list);
+    s.append(next);
+
+    if (b.phone || C.instagram) {
+      const p = node('p', 'ty-contact', call ? L('¿Quieres cambiar la hora? ', 'Need another time? ') : L('¿Dudas antes de tu cita? ', 'Questions before your visit? '));
+      if (b.phone) p.append(anchor(null, 'sms:' + b.phone, L(`Escríbenos al ${phoneText(b.phone)}`, `Text us at ${phoneText(b.phone)}`)));
+      if (b.phone && C.instagram) p.append(' · ');
+      if (C.instagram) p.append(anchor(null, igUrl(), '@' + C.instagram, true));
+      s.append(p);
+    }
+    if (call && !CALL_ONLY && !oldPigment()) {
+      const btn = node('button', 'switch-link', $('done-book').textContent);
+      btn.type = 'button';
+      btn.addEventListener('click', bookAfterCall);
+      s.append(btn);
+    }
+
+    const out = tyShell();
+    out.append(s);
+    // The studio's own photos and Google reviews, the same blocks as under the calendar.
+    document.querySelectorAll('#s-book .results, #s-book .rv').forEach((n) => out.append(n.cloneNode(true)));
+  }
+
+  async function showCallThanks(c) {
+    try {
+      const r = await api('/funnel/confirm', { studio: C.studio, funnel: C.funnel, appointmentId: c.appointmentId, viewToken: c.viewToken });
+      if (r && r.status === 'booked' && r.booking && at === 'done') renderThanks(c.appointmentId, r.booking, c.sms);
+    } catch {} // the plain "call booked" screen stays
+  }
+
+  async function showPaidThanks(a, p) {
+    at = 'ty';
+    tyMessage(L('Estamos confirmando tu pago…', 'Confirming your payment…'), L('Tarda unos segundos. No cierres esta página.', 'It takes a few seconds. Don’t close this page.'));
+    const every = Number(C.confirmPollMs) || 2000;
+    const retry = L('Elegir mi horario otra vez', 'Pick my time again');
+    for (let n = 0; n < 16; n++) {
+      let r = null;
+      try {
+        r = await api('/funnel/confirm', { studio: C.studio, funnel: C.funnel, appointmentId: a, paymentToken: p, url: location.href, fbp: cookie('_fbp'), fbc: cookie('_fbc') });
+      } catch (err) {
+        if (err.status === 404 || err.status === 400) {
+          tyMessage(L('No encontramos esa cita', 'We couldn’t find that booking'), L('Si ya pagaste, escríbenos y lo revisamos.', 'If you already paid, message us and we’ll check.'), retry);
+          return;
+        }
+      }
+      if (r && r.status === 'paid') { paidThanks(a, p, r); return; }
+      if (r && (r.status === 'canceled' || r.status === 'failed')) {
+        tyMessage(L('No se completó el pago', 'The payment didn’t go through'), L('Tu cita no quedó apartada. Puedes intentarlo otra vez.', 'Your appointment is not booked. You can try again.'), retry);
+        return;
+      }
+      await new Promise((done) => setTimeout(done, every));
+    }
+    tyMessage(L('Tu pago se está procesando', 'Your payment is processing'), st.sms === true
+      ? L('Square todavía no nos confirma. No pagues otra vez: si te cobraron, tu cita queda apartada y te avisamos por texto.', 'Square hasn’t confirmed yet. Don’t pay again: if you were charged, your appointment is held and we’ll text you.')
+      : L('Square todavía no nos confirma. No pagues otra vez: si te cobraron, tu cita queda apartada. Si tienes dudas, escríbenos.', 'Square hasn’t confirmed yet. Don’t pay again: if you were charged, your appointment is held. Message us if you have questions.'));
+  }
+
+  function paidThanks(a, p, r) {
+    paidDone = true;
+    st.hold = null;
+    save();
+    clearKept();
+    try { localStorage.removeItem(OFFER_KEY); } catch {}
+    const b = r.booking;
+    const paid = (typeof r.amountCents === 'number' ? r.amountCents : DEPOSIT * 100) / 100;
+    // Meta, once per payment on this device (the server's Purchase uses the same id): same events as the app's page.
+    const key = C.eventPrefix + 'px_' + p;
+    let first = true;
+    try { if (localStorage.getItem(key)) first = false; else localStorage.setItem(key, '1'); } catch {}
+    if (first) {
+      const name = (b && b.funnelName) || SERVICE;
+      track('Purchase', { value: paid, currency: 'USD', content_name: name, ...(r.offerArm ? { offer_arm: r.offerArm } : {}) }, `pay-${p}`);
+      track('Schedule', { content_name: name }, `sch-pay-${p}`);
+    }
+    if (b) renderThanks(a, b, st.sms === true);
+    else tyMessage(L('¡Listo, tu cita quedó confirmada!', 'Done, your appointment is confirmed!'), L(`Recibimos tu depósito de ${moneyF(paid)}. Te escribimos con los detalles.`, `We got your ${moneyF(paid)} deposit. We’ll send you the details.`));
+  }
 
   /* —— Page text from config (one source of truth) —— */
   document.querySelectorAll('[data-fill]').forEach((el) => {
@@ -1468,6 +1762,15 @@
     }
   });
 
+  // Back from a paid deposit: the confirmation, not the funnel.
+  if (URL_Q.get('gracias') === '1') {
+    const a = LINK.a || URL_Q.get('a'), p = LINK.p || URL_Q.get('p');
+    if (a && p) { showPaidThanks(a, p); return; }
+    // The clean address opened somewhere else: nothing to check here, and she must not be invited to pay twice.
+    at = 'ty';
+    tyMessage(L('¡Gracias!', 'Thank you!'), L('Si ya pagaste tu depósito, no pagues otra vez. Si tienes dudas, escríbenos.', 'If you already paid your deposit, don’t pay again. Message us if you have questions.'));
+    return;
+  }
   // Back from a cancelled Square checkout (the Worker sends her to ?cancelado=1), or a refresh: resume where she was.
   const cancelled = /[?&]cancelado=1\b/.test(location.search);
   if (cancelled) history.replaceState(null, '', location.pathname + location.hash);
@@ -1476,4 +1779,5 @@
   const start = (cancelled || cashReturn) && st.leadSaved && hasProcSlot() && !callPath() ? 'pay' : firstOpen();
   show(start);
   history.replaceState({ s: at, d: 0 }, '');
+  loadOffer();
 })();
