@@ -994,3 +994,31 @@ a.cta-submit { text-decoration: none; text-align: center; }
 .pay-trust .trust-row:has(.trust-stars) .trust-ic { flex-basis: auto; }
 .pay-trust .trust-cards { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
 .pay-trust .trust-cards span { font-size: 11px; font-weight: 700; letter-spacing: .3px; color: var(--ink, #111); border: 1px solid var(--line, #D9D2C8); border-radius: 5px; padding: 3px 7px; background: #FAF8F5; }
+
+/* —— The extra discount from a win-back link —— */
+.offer-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; padding: 9px 12px; background: var(--rose-dark); color: #fff; font: 600 13.5px/1.35 var(--sans); text-align: center; }
+.offer-bar[hidden] { display: none; }
+.offer-bar b { padding: 2px 10px; border-radius: 999px; background: #fff; color: var(--rose-dark); font-weight: 800; white-space: nowrap; }
+.offer-tag { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: var(--rose-dark); color: #fff; font: 800 11px/1.6 var(--sans); font-style: normal; white-space: nowrap; }
+
+/* —— "You're booked" —— */
+#s-ty[hidden] { display: none; }
+.ty { text-align: center; }
+.ty-check { width: 64px; height: 64px; margin: 4px auto 12px; border-radius: 50%; background: var(--rose); color: #fff; font: 800 34px/64px var(--sans); }
+.ty-title { margin: 0 0 6px; font: 800 24px/1.2 var(--sans); }
+.ty-lead { margin: 0 0 14px; font-size: 15px; color: var(--muted); }
+.ty-card { margin: 0 0 12px; padding: 2px 14px; background: #fff; border: 1px solid var(--line); border-radius: 12px; text-align: left; }
+.ty-card div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.ty-card div:last-child { border-bottom: 0; }
+.ty-card dt { color: var(--muted); }
+.ty-card dd { margin: 0; text-align: right; font-weight: 700; }
+.ty a { color: var(--rose-dark); font-weight: 700; }
+.ty .money { text-align: left; }
+.ty-cal { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.ty-cal a { flex: 1 1 140px; padding: 12px 10px; background: #fff; border: 1.5px solid var(--rose); border-radius: 999px; font-size: 14px; text-decoration: none; }
+.ty-next { margin: 20px 0 0; text-align: left; }
+.ty-next h3 { margin: 0 0 8px; font: 800 18px/1.2 var(--sans); }
+.ty-next ul { margin: 0; padding-left: 20px; }
+.ty-next li { margin: 0 0 8px; font-size: 14.5px; line-height: 1.45; }
+.ty-contact { margin: 16px 0 0; font-size: 14px; }
+.ty a.cbtn { box-sizing: border-box; color: #fff; text-align: center; text-decoration: none; }
