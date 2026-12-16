@@ -11,6 +11,10 @@
   if (!root) return;
   const EN = (document.documentElement.lang || '').toLowerCase().startsWith('en');
   const L = (es, en) => (EN ? en : es);
+  const C = window.STUDIO || {};
+  const PRICE = Number(C.price) || 397;
+  const DEP = Number(C.deposit) || 75;
+  const REST = PRICE - DEP;
   const SMS = 'sms:+18312738899';
   const SMS_TXT = '(831) 273-8899';
   // Her Google Business Profile (opens the listing, whatever street it shows).
@@ -23,8 +27,8 @@
       L('La mayoría lo describe como una molestia ligera. Normalmente se usa anestesia tópica y Yoly te pregunta cómo vas durante toda la cita.',
         'Most people describe it as a light discomfort. A topical numbing cream is normally used and Yoly checks in with you throughout the visit.')],
     ['natural', L('¿Se verán naturales?', 'Will they look natural?'),
-      L('Sí. Es pigmento suave en capas que realza tu ceja natural: efecto de sombra suave, cejas más llenas y definidas.\n\nLos primeros días se ven más intensas y luego se suavizan mientras sanan.',
-        'Yes. It’s soft, layered pigment that enhances your natural brow: a soft shaded look, fuller and more defined.\n\nThey look darker the first few days, then soften as they heal.')],
+      L('Es pigmento suave en capas que realza tu ceja natural: efecto de sombra suave, cejas más llenas y definidas.\n\nLos primeros días se ven más intensas y luego se suavizan mientras sanan.',
+        'It’s soft, layered pigment that enhances your natural brow: a soft shaded look, fuller and more defined.\n\nThey look darker the first few days, then soften as they heal.')],
     ['forma', L('¿Y si no me gusta la forma?', 'What if I don’t like the shape?'),
       L('Primero se hace el diseño de tus cejas. Si no te encanta el diseño, no seguimos y te devolvemos el depósito.',
         'Your brow design comes first. If you don’t love the design, we stop and refund your deposit.')],
@@ -32,8 +36,8 @@
       L('Normalmente de 1 a 3 años, según tu tipo de piel y tus cuidados. Después de sanar, Yoly revisa el resultado y te dice si conviene un retoque (se cobra aparte).',
         'Usually 1 to 3 years, depending on your skin type and aftercare. Once it heals, Yoly reviews the result and tells you if a touch-up makes sense (billed separately).')],
     ['pago', L('¿Cuánto pago hoy?', 'How much do I pay today?'),
-      L('Hoy solo $75 para apartar tu cita. Se descuentan del total de $397: el día de tu cita pagas $322 al terminar, en efectivo, Zelle o Venmo.',
-        'Just $75 today to hold your appointment. It comes off the $397 total: you pay $322 at the end of your visit, by cash, Zelle or Venmo.')],
+      L(`Para apartar tu cita, hoy solo $${DEP}. Se descuentan del total de $${PRICE}: el día de tu cita pagas $${REST} al terminar, en efectivo, Zelle o Venmo.\n\nSi prefieres la llamada gratis con Sol, hoy no pagas nada.`,
+        `To hold your appointment, just $${DEP} today. It comes off the $${PRICE} total: you pay $${REST} at the end of your visit, by cash, Zelle or Venmo.\n\nIf you’d rather have the free call with Sol, you pay nothing today.`)],
     ['deposito', L('¿Me devuelven el depósito?', 'Is the deposit refundable?'),
       L('Tu depósito se descuenta del total. Si no te encanta el diseño, no seguimos y te devolvemos el depósito. Para cualquier otro caso, escríbeme por texto: {sms}',
         'Your deposit comes off the total. If you don’t love the design, we stop and refund it. For anything else, text me: {sms}')],
@@ -41,14 +45,14 @@
       L('Puedes cambiar tu fecha una vez, avisando 48 horas antes. Escríbeme por texto y lo vemos: {sms}',
         'You can move your date once with 48 hours’ notice. Text me and we’ll sort it out: {sms}')],
     ['retoque', L('¿El retoque está incluido?', 'Is the touch-up included?'),
-      L('Los $397 son tu sesión. Después de sanar, Yoly revisa el resultado y te dice si conviene un retoque, que se cobra aparte.',
-        'The $397 is your session. Once it heals, Yoly reviews the result and tells you if a touch-up makes sense; it’s billed separately.')],
+      L(`Los $${PRICE} son tu sesión. Después de sanar, Yoly revisa el resultado y te dice si conviene un retoque, que se cobra aparte.`,
+        `The $${PRICE} is your session. Once it heals, Yoly reviews the result and tells you if a touch-up makes sense; it’s billed separately.`)],
     ['donde', L('¿Dónde están? ¿Hay parqueo?', 'Where are you? Parking?'),
       L('El estudio está en Monterey, CA. {map}\n\nPara la dirección exacta y dónde estacionarte, escríbeme por texto: {sms}',
         'The studio is in Monterey, CA. {map}\n\nFor the exact address and parking, text me: {sms}')],
-    ['yoly', L('¿Yoly tiene experiencia?', 'Is Yoly experienced?'),
-      L('Sí. Yoly está certificada en Microblading y Powder Brows, y tiene 5.0 estrellas en Google. {reviews}',
-        'Yes. Yoly is certified in Microblading and Powder Brows and has a 5.0 rating on Google. {reviews}')],
+    ['yoly', L('¿Quién es Yoly?', 'Who is Yoly?'),
+      L('Yoly está certificada en Microblading y Powder Brows, y tiene 5.0 estrellas en Google. {reviews}',
+        'Yoly is certified in Microblading and Powder Brows and has a 5.0 rating on Google. {reviews}')],
     ['antes', L('Ya me hice cejas antes', 'I’ve had brows done before'),
       L('Si ya te hiciste microblading o cejas y casi no se nota, puedes apartar normal y Yoly lo revisa contigo. Si todavía se nota bastante, lo mejor es una llamada gratis de 15 min con Sol para revisar tu caso antes de pagar nada.',
         'If you had microblading or brows done and it’s barely visible, you can book as usual and Yoly checks it with you. If it’s still quite visible, a free 15-min call with Sol to check your case is best before paying anything.')],
@@ -159,17 +163,21 @@
         : L('¡Hola! Soy Sofía, la asistente de Yoly 👋 Toca tu duda y te respondo al momento.', 'Hi! I’m Sofía, Yoly’s assistant 👋 Tap your question and I’ll answer right away.'));
     }
     renderChips();
+    if (from !== 'wake') { try { $('sof-x').focus(); } catch (e) {} }
     ph('sofia_open', { from });
     try { sessionStorage.setItem('yb_sofia_seen', '1'); } catch (e) {}
   }
   function close() {
+    const hadFocus = panel.contains(document.activeElement);
     panel.hidden = true;
     fab.hidden = false;
     fab.setAttribute('aria-expanded', 'false');
+    if (hadFocus) { try { fab.focus(); } catch (e) {} }
   }
   fab.addEventListener('click', () => open(root.classList.contains('asleep') ? 'sleeping' : 'fab'));
   tease.addEventListener('click', () => open('tease'));
   $('sof-x').addEventListener('click', close);
+  panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 
   // A soft two-note "ding" made in the browser (no file). She has already tapped on this page, so browsers allow it.
   function ding() {
@@ -207,6 +215,8 @@
     if (opened || root.hidden) return;
     if (where === 'book' && (!onBook() || !noTimeYet())) return;
     if (where === 'pay' && (!$('s-pay') || $('s-pay').hidden)) return;
+    // Never pop up over the card form while she is typing her card (Square's fields are iframes).
+    if (where === 'pay' && document.activeElement && document.activeElement.tagName === 'IFRAME') return;
     ding();
     open('wake');
   }
