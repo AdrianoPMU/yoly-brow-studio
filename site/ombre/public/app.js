@@ -144,6 +144,27 @@
       else if (kept) clearKept();
     }
   } catch {}
+  // Coming back later (Facebook's in-app browser opens a fresh page each time, so sessionStorage is empty): once she left
+  // her details, she lands back on the calendar for 7 days instead of starting the quiz over. No slot, no hold, no health answer.
+  const RESUME_KEY = KEY + '_resume';
+  const RESUME_MS = 7 * 24 * 60 * 60 * 1000;
+  const RESUME_FIELDS = ['a', 'name', 'phone', 'email', 'sms', 'leadSaved', 'leadPending', 'preferCall', 'alsoBook', 'call'];
+  // Set when she pays here, or leaves for Square's own page / a thank-you page: no resume for 7 days (never a second deposit).
+  const PAID_KEY = C.storageKey + '_paid';
+  const paidRecently = () => { try { const t = Number(localStorage.getItem(PAID_KEY)); return t > 0 && Date.now() - t < RESUME_MS; } catch { return false; } };
+  const markPaid = () => { try { localStorage.setItem(PAID_KEY, String(Date.now())); localStorage.removeItem(RESUME_KEY); } catch {} };
+  const todayISO = () => new Intl.DateTimeFormat('en-CA', { timeZone: C.tz || 'America/New_York' }).format(new Date());
+  try {
+    if (!st.leadSaved && !paidRecently()) {
+      const r = JSON.parse(localStorage.getItem(RESUME_KEY) || 'null');
+      if (r && r.st && r.st.leadSaved && typeof r.at === 'number' && Date.now() - r.at < RESUME_MS) {
+        const c = r.st.call;
+        // A call that already happened (or a call request older than 2 days) is over: she can book again.
+        const stale = c && (c.callDate ? c.callDate < todayISO() : Date.now() - r.at > 2 * 24 * 60 * 60 * 1000);
+        st = { ...st, ...r.st, a: { ...(r.st.a || {}), preg: 0 }, ...(stale ? { call: null } : {}) };
+      } else if (r) localStorage.removeItem(RESUME_KEY);
+    }
+  } catch {}
   let paidDone = false; // she paid: nothing is kept any more
   const save = () => {
     try { sessionStorage.setItem(KEY, JSON.stringify(st)); } catch {}
@@ -160,6 +181,13 @@
         kept.a = keptAnswers();
         localStorage.setItem(HOLD_KEY, JSON.stringify({ at: first, st: kept }));
       } else clearKept();
+    } catch {}
+    try {
+      if (!paidDone && !paidRecently() && st.leadSaved && st.a && st.a.preg !== 1) {
+        const r = Object.fromEntries(RESUME_FIELDS.map((k) => [k, st[k]]));
+        r.a = keptAnswers();
+        localStorage.setItem(RESUME_KEY, JSON.stringify({ at: Date.now(), st: r }));
+      } else localStorage.removeItem(RESUME_KEY);
     } catch {}
   };
 
@@ -1113,7 +1141,7 @@
     // Her earlier unpaid hold (another time, other contact details) is released by the server when this one is made.
     const r = await api('/funnel/book', { ...contactBody(), type: 'procedure', date: st.date, min: st.min, eventId: eid });
     if (!r.checkoutUrl) {
-      if (r.thanksUrl) { window.location.assign(r.thanksUrl); return 'redirected'; }
+      if (r.thanksUrl) { markPaid(); window.location.assign(r.thanksUrl); return 'redirected'; }
       throw new Error(L('No se pudo abrir el pago.', 'Could not open payment.'));
     }
     track('InitiateCheckout', { content_name: SERVICE, currency: 'USD', value: r.square && r.square.amountCents > 0 ? r.square.amountCents / 100 : DEPOSIT }, eid);
@@ -1289,6 +1317,7 @@
     ph('pay_success', {});
     confirmRun++;
     paidDone = true;
+    markPaid();
     st.hold = null;
     save();
     clearKept();
@@ -1347,7 +1376,7 @@
     const h = await ensureHold();
     if (h === 'redirected') return;
     payBusy(false);
-    if (h && h.checkoutUrl) window.location.assign(h.checkoutUrl);
+    if (h && h.checkoutUrl) { markPaid(); window.location.assign(h.checkoutUrl); }
   }
 
   $('pay-btn').addEventListener('click', () => {
