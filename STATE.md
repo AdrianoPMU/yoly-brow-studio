@@ -2,6 +2,10 @@
 
 Branch: `feat/yoly-invierno-ads` · Notas: `campaigns/2026-12-invierno/README.md`
 
+## /promo restore (Dec 16)
+- `main` now holds everything: required text consent, $50 deposit ($347 on the day), Yoly makes the free call, 500+ / 5 stars, new before/afters. Deploy /promo ONLY from `main`, and diff live against it first.
+- `feature/solid-tracking` and `feature/promo-v8` don't have these: merge `main` into them before any deploy.
+
 ## Hecho
 - 3 páginas en vivo (Agenda Llena, workspace de Yoly), verificadas el 2026-12-02:
   /voucher/invierno ($397, 15 cupos) · /voucher/regalo-navidad (hasta 24 dic) · /voucher/sorteo (cierra 1 ene, ganadora 2 ene)

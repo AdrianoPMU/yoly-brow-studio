@@ -33,3 +33,32 @@
 
 /* Google reviews: each one is a real 5-star rating (Dec 16) */
 .rv .rv-rec.rv-stars { color: #e9a400; font-size: 12px; letter-spacing: 1px; white-space: nowrap; }
+
+/* Her strongest before/after right under the proof card (Dec 16) */
+.top-ba { margin: 0 0 14px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; gap: 2px; }
+.top-ba span { position: relative; display: block; aspect-ratio: 1; }
+.top-ba img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.top-ba em { position: absolute; left: 6px; bottom: 6px; padding: 3px 7px; border-radius: 4px; background: rgba(17,17,17,.75); color: #fff; font: 700 10.5px/1 var(--sans); letter-spacing: .05em; text-transform: uppercase; font-style: normal; }
+.top-ba figcaption { grid-column: 1 / -1; padding: 6px 8px; text-align: center; font: 600 12px/1.3 var(--sans); color: var(--muted); background: #fff; }
+.trust .tr-g { font-size: 12.5px; }
+
+/* Before/after cards (2026-12-16): one image per pair, matched crop, labels below the brows */
+.bw-hero { margin: 0 0 14px; }
+.bw-hero .bw-card { width: 100%; }
+.bw-cap { margin: 6px 0 0; text-align: center; font: 600 12px/1.3 var(--sans); color: var(--muted); }
+.bw { margin: 0 0 4px; }
+.bw-track { position: relative; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; }
+.bw-track::-webkit-scrollbar { display: none; }
+.bw-track .bw-card { flex: 0 0 calc(100% - 26px); scroll-snap-align: start; }
+.bw-card { position: relative; margin: 0; border-radius: 14px; overflow: hidden; background: #fff; border: 1px solid var(--line); }
+.bw-card img { display: block; width: 100%; height: auto; aspect-ratio: 1288 / 640; background: var(--rose-soft); }
+.bw-card em { position: absolute; bottom: 8px; padding: 4px 8px; border-radius: 5px; background: rgba(40,24,22,.72); color: #fff; font: 700 11px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; font-style: normal; }
+.bw-card em.l { left: 8px; }
+.bw-card em.r { left: calc(50% + 8px); }
+.bw-dots { display: flex; justify-content: center; gap: 4px; margin-top: 8px; }
+.bw-dots button { width: 22px; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.bw-dots button::before { content: ""; width: 8px; height: 8px; border-radius: 4px; background: var(--line); transition: width .2s, background .2s; }
+.bw-dots button[aria-current="true"]::before { width: 20px; background: var(--rose); }
+.bw-stack img { aspect-ratio: 1200 / 1568; }
+.bw-stack em.l { top: calc(50% - 30px); bottom: auto; left: 8px; }
+.bw-stack em.r { left: 8px; }
