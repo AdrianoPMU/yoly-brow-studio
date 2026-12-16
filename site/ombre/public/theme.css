@@ -30,3 +30,6 @@
   background: rgba(17,17,17,.8); color: #fff;
   font: 700 11px/1.2 var(--sans); letter-spacing: .05em; text-transform: uppercase;
 }
+
+/* Google reviews: each one is a real 5-star rating (Dec 16) */
+.rv .rv-rec.rv-stars { color: #e9a400; font-size: 12px; letter-spacing: 1px; white-space: nowrap; }
