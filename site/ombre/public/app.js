@@ -398,7 +398,7 @@
     if (st.call && !st.alsoBook) return 'done';
     const q = firstOpenQ();
     if (q) return 'q:' + q.id;
-    if (!st.leadSaved) return 'contact';
+    if (!st.leadSaved || st.sms !== true) return 'contact'; // text consent is required (a session from before it was ticks it first)
     return 'book';
   }
 
@@ -411,7 +411,7 @@
     const q = firstOpenQ();
     if (q) return 'q:' + q.id;
     if (s === 'contact') return s;
-    if (!st.leadSaved) return 'contact';
+    if (!st.leadSaved || st.sms !== true) return 'contact'; // text consent is required (a session from before it was ticks it first)
     if (s === 'pay') {
       if (callPath()) return 'confirm';
       return hasProcSlot() ? s : 'book';
@@ -468,6 +468,7 @@
       $('c-email').value = st.email;
       $('c-sms').checked = st.sms === true;
       $('c-err').textContent = '';
+      $('c-sms').closest('.consent').classList.remove('need');
     } else if (s === 'book') {
       setProgress(88, L('¡Ya casi terminas…', 'You’re almost done…'), true);
       retryLead();
@@ -544,6 +545,29 @@
     }, 170);
   });
 
+  /* —— Text consent: required on every form that takes a phone (Adriano, 2026-12-16: A2P 10DLC / carrier audits). Never pre-ticked. —— */
+  const SMS_NEED = L('Marca la casilla para recibir tu horario y recordatorios por texto.', 'Check the box to get your time and reminders by text.');
+  function smsOk(boxId, errId) {
+    const box = $(boxId);
+    if (!box || box.checked) return true;
+    const row = box.closest('.consent') || box;
+    row.classList.add('need');
+    $(errId).textContent = SMS_NEED;
+    row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    try { box.focus({ preventScroll: true }); } catch {}
+    ph('promo_sms_needed', { form: boxId });
+    return false;
+  }
+  [['c-sms', 'c-err'], ['n-sms', 'n-err']].forEach(([boxId, errId]) => {
+    const box = $(boxId);
+    if (!box) return;
+    box.addEventListener('change', () => {
+      if (!box.checked) return;
+      (box.closest('.consent') || box).classList.remove('need');
+      if ($(errId).textContent === SMS_NEED) $(errId).textContent = '';
+    });
+  });
+
   /* —— Contact (before the calendar) —— */
   $('cform').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -555,6 +579,7 @@
     if (name.length < 2) { $('c-err').textContent = L('Escribe tu nombre.', 'Enter your name.'); return; }
     if (phone.replace(/\D/g, '').length < 10) { $('c-err').textContent = L('Celular de 10 dígitos.', '10-digit mobile number.'); return; }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('c-err').textContent = L('Email válido, por favor.', 'Enter a valid email.'); return; }
+    if (!smsOk('c-sms', 'c-err')) return;
     st.name = name;
     st.phone = phone;
     st.email = email;
@@ -622,6 +647,7 @@
       $('n-err').textContent = L('Nombre y celular de 10 dígitos.', 'Name and 10-digit mobile.');
       return;
     }
+    if (!smsOk('n-sms', 'n-err')) return;
     st.name = name;
     st.phone = phone;
     st.sms = $('n-sms').checked;
