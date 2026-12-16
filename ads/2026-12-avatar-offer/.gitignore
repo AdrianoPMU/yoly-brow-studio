@@ -1,0 +1,8 @@
+clips/
+_work/
+out/*.mp4
+out/*.jpg
+__pycache__/
+voice/
+lipsync/
+sts/
