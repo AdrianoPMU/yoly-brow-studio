@@ -1057,3 +1057,6 @@ body.sof-on .v8-foot { padding-bottom: 80px; }
 .sofia:not(.asleep) .sof-panel { animation: sof-in .25s ease-out; }
 @keyframes sof-in { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .sofia.asleep .sof-fab::before, .sofia .sof-panel { animation: none; } }
+
+/* Text consent is required: the box she missed */
+.consent.need { outline: 2px solid #B42318; outline-offset: 4px; border-radius: 8px; background: #FEF3F2; }

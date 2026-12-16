@@ -10,7 +10,7 @@ window.STUDIO = {
   posthog: { key: "phc_n6wfUGPbL7gk6LDuLU2bf7qsKUQoaE9cH3zajfJhUxic", host: "https://us.i.posthog.com", domain: "yolybrowstudio.com" },
   name: "Yoly Brow Studio",
   artist: "Yoly",
-  setter: "Sol", // who makes the free call
+  setter: "Yoly", // who makes the free call (Yoly herself, since 2026-12-16)
   service: "Ombré Powder Brows",
   address: "Monterey, CA",
   place: { es: "Monterey, CA", en: "Monterey, CA" }, // (kept for reference; v8 asks "is the studio close?" with the address)
@@ -21,7 +21,7 @@ window.STUDIO = {
   areas: ['cejas'], // services the studio does: cejas, delineado, labios. One area = the question is skipped
   instagram: "yolybrowstudio", // handle, no @
   price: 397,
-  deposit: 75,
+  deposit: 50,
   priceName: { es: "Precio especial", en: "Special price" },
   touchUp: { es: "se cobra aparte", en: "billed separately" },
   callPromo: "", // price repeated on the "call booked" screen; '' = don't mention one

@@ -13,7 +13,7 @@
   const L = (es, en) => (EN ? en : es);
   const C = window.STUDIO || {};
   const PRICE = Number(C.price) || 397;
-  const DEP = Number(C.deposit) || 75;
+  const DEP = Number(C.deposit) || 50;
   const REST = PRICE - DEP;
   const SMS = 'sms:+18312738899';
   const SMS_TXT = '(831) 273-8899';
@@ -36,8 +36,8 @@
       L('Normalmente de 1 a 3 años, según tu tipo de piel y tus cuidados. Después de sanar, Yoly revisa el resultado y te dice si conviene un retoque (se cobra aparte).',
         'Usually 1 to 3 years, depending on your skin type and aftercare. Once it heals, Yoly reviews the result and tells you if a touch-up makes sense (billed separately).')],
     ['pago', L('¿Cuánto pago hoy?', 'How much do I pay today?'),
-      L(`Para apartar tu cita, hoy solo $${DEP}. Se descuentan del total de $${PRICE}: el día de tu cita pagas $${REST} al terminar, en efectivo, Zelle o Venmo.\n\nSi prefieres la llamada gratis con Sol, hoy no pagas nada.`,
-        `To hold your appointment, just $${DEP} today. It comes off the $${PRICE} total: you pay $${REST} at the end of your visit, by cash, Zelle or Venmo.\n\nIf you’d rather have the free call with Sol, you pay nothing today.`)],
+      L(`Para apartar tu cita, hoy solo $${DEP}. Se descuentan del total de $${PRICE}: el día de tu cita pagas $${REST} al terminar, en efectivo, Zelle o Venmo.\n\nSi prefieres la llamada gratis con Yoly, hoy no pagas nada.`,
+        `To hold your appointment, just $${DEP} today. It comes off the $${PRICE} total: you pay $${REST} at the end of your visit, by cash, Zelle or Venmo.\n\nIf you’d rather have the free call with Yoly, you pay nothing today.`)],
     ['deposito', L('¿Me devuelven el depósito?', 'Is the deposit refundable?'),
       L('Tu depósito se descuenta del total. Si no te encanta el diseño, no seguimos y te devolvemos el depósito. Para cualquier otro caso, escríbeme por texto: {sms}',
         'Your deposit comes off the total. If you don’t love the design, we stop and refund it. For anything else, text me: {sms}')],
@@ -54,8 +54,8 @@
       L('Yoly está certificada en Microblading y Powder Brows, y tiene 5.0 estrellas en Google. {reviews}',
         'Yoly is certified in Microblading and Powder Brows and has a 5.0 rating on Google. {reviews}')],
     ['antes', L('Ya me hice cejas antes', 'I’ve had brows done before'),
-      L('Si ya te hiciste microblading o cejas y casi no se nota, puedes apartar normal y Yoly lo revisa contigo. Si todavía se nota bastante, lo mejor es una llamada gratis de 15 min con Sol para revisar tu caso antes de pagar nada.',
-        'If you had microblading or brows done and it’s barely visible, you can book as usual and Yoly checks it with you. If it’s still quite visible, a free 15-min call with Sol to check your case is best before paying anything.')],
+      L('Si ya te hiciste microblading o cejas y casi no se nota, puedes apartar normal y Yoly lo revisa contigo. Si todavía se nota bastante, lo mejor es una llamada gratis de 15 min con Yoly para revisar tu caso antes de pagar nada.',
+        'If you had microblading or brows done and it’s barely visible, you can book as usual and Yoly checks it with you. If it’s still quite visible, a free 15-min call with Yoly to check your case is best before paying anything.')],
     ['quien', L('¿Quién no puede hacérselo?', 'Who can’t get it done?'),
       L('Depende de tu piel y tu salud. No se hace durante embarazo o lactancia; algunos medicamentos, condiciones de salud o problemas de piel en la ceja son razón para esperar. Yoly lo revisa contigo.',
         'It depends on your skin and your health. It isn’t done during pregnancy or breastfeeding; some medications, health conditions or skin issues on the brow are a reason to wait. Yoly reviews it with you.')],
@@ -119,7 +119,7 @@
     if (onBook() && call && !call.hidden) {
       const c = document.createElement('button');
       c.type = 'button';
-      c.textContent = L('Prefiero una llamada gratis con Sol', 'I’d rather have a free call with Sol');
+      c.textContent = L('Prefiero una llamada gratis con Yoly', 'I’d rather have a free call with Yoly');
       c.addEventListener('click', () => { ph('sofia_q', { q: 'call' }); close(); call.click(); });
       chips.appendChild(c);
     }
