@@ -10,7 +10,7 @@ window.STUDIO = {
   posthog: { key: "phc_n6wfUGPbL7gk6LDuLU2bf7qsKUQoaE9cH3zajfJhUxic", host: "https://us.i.posthog.com", domain: "yolybrowstudio.com" },
   name: "Yoly Brow Studio",
   artist: "Yoly",
-  setter: "Yoly", // who makes the free call (Yoly herself, since 2026-12-16)
+  setter: "Yoly", // who makes the call: Yoly herself
   service: "Ombré Powder Brows",
   address: "Monterey, CA",
   place: { es: "Monterey, CA", en: "Monterey, CA" }, // (kept for reference; v8 asks "is the studio close?" with the address)
@@ -21,9 +21,9 @@ window.STUDIO = {
   areas: ['cejas'], // services the studio does: cejas, delineado, labios. One area = the question is skipped
   instagram: "yolybrowstudio", // handle, no @
   price: 397,
-  deposit: 50,
+  deposit: 0, // call-only since 2026-12-17: she books a short call with Yoly; any deposit is taken later, for the procedure Yoly books
   priceName: { es: "Precio especial", en: "Special price" },
   touchUp: { es: "se cobra aparte", en: "billed separately" },
   callPromo: "", // price repeated on the "call booked" screen; '' = don't mention one
-  policy: { es: "Tu depósito se descuenta del total. Puedes cambiar tu fecha una vez avisando 48 horas antes. Si no te encanta el diseño, no seguimos y te devolvemos el depósito.", en: "Your deposit comes off the total. You can move your date once with 48 hours’ notice. If you don’t love the design, we stop and refund it." },
+  policy: { es: '', en: '' }, // the deposit-back line came off with the deposit (2026-12-17)
 };

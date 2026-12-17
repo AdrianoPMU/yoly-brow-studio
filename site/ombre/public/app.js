@@ -6,7 +6,8 @@
  *   -> booking screen: price card, month calendar, slots from /funnel/slots, results, FAQ
  *   -> procedure slot: Square deposit (POST /funnel/book 'procedure') · call slot or window: POST /funnel/book 'consult_phone'
  * * = only when it applies (more than one area in config, she had PMU before, config aftercareKit: true).
- * deposit: 0 in config.js = call-only studio (no card connected): the calendar is the free call's calendar, never a payment.
+ * deposit: 0 in config.js = call-only studio: the calendar is the short call with the artist (setter = artist), never a payment.
+ * Call + text consent goes with smsConsent as callConsent, consentText (the words she ticked) and consentVersion (CONSENT_V).
  * Visible old pigment = call first. Pregnant or nursing = stop (the server also checks that exact question).
  * Split tests: exp.js sets C.exp (object, apertura_v1: arm A = call only, arm B/C = this flow);
  * C.exp = 'preguntas_v2' (string, Jami) = arm A full quiz · arm B short quiz (no age, near or seriousness question).
@@ -123,6 +124,27 @@
     const raw = JSON.parse(sessionStorage.getItem(KEY) || 'null');
     if (raw && typeof raw === 'object') st = { ...st, ...raw, a: raw.a || {} };
   } catch {}
+
+  /* Call + text consent (2026-12-16): the exact words of the box she ticked (no privacy link), sent with smsConsent.
+     CONSENT_V is the version of those words: a saved session that ticked the older texts-only box has no matching version,
+     so it is sent back to the contact screen with the box unticked (never a call consent for words she did not see). */
+  const CONSENT_V = '20261216call';
+  function boxText(box) {
+    const span = box && box.nextElementSibling;
+    if (!span) return '';
+    const c = span.cloneNode(true);
+    c.querySelectorAll('a').forEach((a) => a.remove());
+    return c.textContent.replace(/\s+/g, ' ').trim();
+  }
+  function consentText() {
+    return st.consentText || boxText(document.querySelector('input[id$="-sms"]'));
+  }
+  function setConsent(box) {
+    st.sms = box.checked;
+    st.consentV = st.sms ? CONSENT_V : undefined;
+    st.consentText = st.sms ? boxText(box) : undefined;
+  }
+
   let at = ''; // 'q:<id>' | 'contact' | 'book' | 'pay' | 'confirm' | 'no' | 'done'
   let depth = 0;
   // The server frees an unpaid hold at 45 minutes and refuses to charge a minute before: a hold is reused for 42.
@@ -130,7 +152,7 @@
   // What the payment screen needs lives ALSO in localStorage for those 42 minutes: coming back from Cash App (or any app that
   // opens this page in another tab, where sessionStorage is empty) must not lose her place or her hold. Cleared once she pays.
   const HOLD_KEY = KEY + '_hold';
-  const HELD_FIELDS = ['a', 'name', 'phone', 'email', 'sms', 'leadSaved', 'date', 'min', 'preferCall', 'alsoBook', 'hold'];
+  const HELD_FIELDS = ['a', 'name', 'phone', 'email', 'sms', 'consentV', 'consentText', 'leadSaved', 'date', 'min', 'preferCall', 'alsoBook', 'hold'];
   const holdAlive = (h) => !!(h && typeof h.at === 'number' && Date.now() - h.at < HOLD_REUSE_MS);
   const clearKept = () => { try { localStorage.removeItem(HOLD_KEY); } catch {} };
   // Her health answer (pregnancy / breastfeeding) is never written to localStorage. Only her other answers are kept; she can only be
@@ -148,7 +170,7 @@
   // her details, she lands back on the calendar for 7 days instead of starting the quiz over. No slot, no hold, no health answer.
   const RESUME_KEY = KEY + '_resume';
   const RESUME_MS = 7 * 24 * 60 * 60 * 1000;
-  const RESUME_FIELDS = ['a', 'name', 'phone', 'email', 'sms', 'leadSaved', 'leadPending', 'preferCall', 'alsoBook', 'call'];
+  const RESUME_FIELDS = ['a', 'name', 'phone', 'email', 'sms', 'consentV', 'consentText', 'leadSaved', 'leadPending', 'preferCall', 'alsoBook', 'call'];
   // Set when she pays here, or leaves for Square's own page / a thank-you page: no resume for 7 days (never a second deposit).
   const PAID_KEY = C.storageKey + '_paid';
   const paidRecently = () => { try { const t = Number(localStorage.getItem(PAID_KEY)); return t > 0 && Date.now() - t < RESUME_MS; } catch { return false; } };
@@ -165,6 +187,8 @@
       } else if (r) localStorage.removeItem(RESUME_KEY);
     }
   } catch {}
+  // Only a tick of the current words counts: anything older (or unversioned) goes back to the contact screen, box unticked.
+  if (st.sms === true && st.consentV !== CONSENT_V) { st.sms = false; st.consentV = undefined; st.consentText = undefined; }
   let paidDone = false; // she paid: nothing is kept any more
   const save = () => {
     try { sessionStorage.setItem(KEY, JSON.stringify(st)); } catch {}
@@ -354,6 +378,7 @@
       phone: st.phone,
       email: st.email || undefined,
       smsConsent: st.sms === true,
+      ...(st.sms === true ? { callConsent: true, consentText: consentText(), consentVersion: CONSENT_V } : {}),
       answers: answersPayload(),
       attribution: tagArm(attribution()),
       fbp: cookie('_fbp'),
@@ -546,7 +571,7 @@
   });
 
   /* —— Text consent: required on every form that takes a phone (Adriano, 2026-12-16: A2P 10DLC / carrier audits). Never pre-ticked. —— */
-  const SMS_NEED = L('Marca la casilla para recibir tu horario y recordatorios por texto.', 'Check the box to get your time and reminders by text.');
+  const SMS_NEED = L('Marca la casilla para recibir tu horario y recordatorios por llamada o texto.', 'Check the box to get your time and reminders by call or text.');
   function smsOk(boxId, errId) {
     const box = $(boxId);
     if (!box || box.checked) return true;
@@ -583,7 +608,7 @@
     st.name = name;
     st.phone = phone;
     st.email = email;
-    st.sms = $('c-sms').checked;
+    setConsent($('c-sms'));
     save();
     const btn = $('c-next');
     btn.disabled = true;
@@ -650,7 +675,7 @@
     if (!smsOk('n-sms', 'n-err')) return;
     st.name = name;
     st.phone = phone;
-    st.sms = $('n-sms').checked;
+    setConsent($('n-sms'));
     save();
     const btn = $('n-send');
     btn.disabled = true;
@@ -701,14 +726,14 @@
     $('pc-was').hidden = !REG;
     $('pc-now').textContent = money(PRICE);
     $('pc-note').textContent = callPath()
-      ? L('Hoy no pagas nada: elige tu llamada gratis.', 'You pay nothing today: pick your free call.')
+      ? L(`Hoy no pagas nada: elige tu llamada corta con ${SETTER}.`, `You pay nothing today: pick your short call with ${SETTER}.`)
       : L(`Aparta con un depósito de ${money(DEPOSIT)}. Cuenta para tu precio, quedan ${money(BALANCE)} en tu cita.`, `Hold your spot with a ${money(DEPOSIT)} deposit. It counts toward your price; ${money(BALANCE)} is due at your visit.`);
   }
 
   function renderBookHead() {
     const call = bookMode() === 'call';
     $('bk-title').textContent = call
-      ? L(`Elige día y hora para tu llamada gratis con ${SETTER}`, `Pick a day and time for your free call with ${SETTER}`)
+      ? L(`Elige día y hora para tu llamada corta con ${SETTER}`, `Pick a day and time for your short call with ${SETTER}`)
       : L('Elige día y hora de tu cita', 'Pick a day and time for your appointment');
     $('bk-sub').textContent = call
       ? L(`Llamada de 15 min con ${SETTER}${SELF ? '' : ', del equipo de ' + ARTIST} · hora (${TZ_LABEL})`, `15-min call with ${SETTER}${SELF ? '' : ' from ' + ARTIST + '’s team'} · time zone ${TZ_LABEL}`)
@@ -724,7 +749,7 @@
     $('to-proc').hidden = !call || CALL_ONLY || oldPigment();
     $('to-proc').textContent = L(`¿Lista para apartar con ${money(DEPOSIT)} de depósito? Ver horarios →`, `Ready to book with a ${money(DEPOSIT)} deposit? See times →`);
     $('empty-call').textContent = L(`Agendar llamada gratis con ${SETTER}`, `Book a free call with ${SETTER}`);
-    $('bk-next').textContent = call ? L('Reservar mi llamada gratis', 'Book my free call') : L(`Apartar este horario · depósito ${money(DEPOSIT)}`, `Hold this time · ${money(DEPOSIT)} deposit`);
+    $('bk-next').textContent = call ? L(`Reservar mi llamada con ${SETTER}`, `Book my call with ${SETTER}`) : L(`Apartar este horario · depósito ${money(DEPOSIT)}`, `Hold this time · ${money(DEPOSIT)} deposit`);
   }
 
   function renderBook() {
@@ -1432,7 +1457,7 @@
     $('cf-when').textContent = callWhenText(st);
     $('cf-phone').textContent = st.phone;
     $('cf-err').textContent = '';
-    $('cf-submit').textContent = hasCallSlot() ? L('Confirmar mi llamada gratis', 'Confirm my free call') : L('Pedir mi llamada gratis', 'Request my free call');
+    $('cf-submit').textContent = hasCallSlot() ? L(`Confirmar mi llamada con ${SETTER}`, `Confirm my call with ${SETTER}`) : L(`Pedir mi llamada con ${SETTER}`, `Request my call with ${SETTER}`);
   }
 
   $('cf-submit').addEventListener('click', async () => {
@@ -1499,8 +1524,8 @@
     const promo = C.callPromo ? L(` (promo ${C.callPromo})`, ` (${C.callPromo} special)`) : '';
     const caller = SELF ? ARTIST : L(`${SETTER}, del equipo de ${ARTIST},`, `${SETTER} from ${ARTIST}’s team`);
     $('done-desc').textContent = isSlot
-      ? L(`${caller} te llamará a tu celular (${c.phone}) para tu consulta gratis de 15 min${promo}.`, `${caller} will call you at ${c.phone} for your free 15-min consultation${promo}.`)
-      : L(`${caller} se comunicará pronto al ${c.phone} para coordinar tu llamada gratis.`, `${caller} will reach out to ${c.phone} soon to schedule your free consultation.`);
+      ? L(`${caller} te llamará a tu celular (${c.phone}) para tu llamada corta de 15 min${promo}.`, `${caller} will call you at ${c.phone} for your short 15-min call${promo}.`)
+      : L(`${caller} se comunicará pronto al ${c.phone} para coordinar tu llamada corta.`, `${caller} will reach out to ${c.phone} soon to schedule your short call.`);
     const answer = L('Contesta aunque no conozcas el número del estudio.', 'Please answer even if you don’t recognize the studio number.');
     $('done-fine').textContent = isSlot && c.sms ? L('Te llega confirmación por SMS. ', 'Watch for a confirmation text. ') + answer : answer;
     $('done-book').hidden = CALL_ONLY || oldPigment();

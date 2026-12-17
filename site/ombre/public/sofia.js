@@ -1,7 +1,8 @@
 /*
- * Sofía on the booking and payment screens: she taps a doubt, Sofía answers. No server, no AI: the answers are fixed
- * and only say what this page (FAQ, price card, deposit policy) or Yoly's assistant profile already say (Dec 16 2026).
- * Anything we have no confirmed answer for (exact street, parking, touch-up price, other refunds) goes to a text with Sofía.
+ * Sofía on the booking screen: she taps a doubt, Sofía answers. No server, no AI: the answers are fixed
+ * and only say what this page (FAQ, price card) or Yoly's assistant profile already say (Dec 16 2026).
+ * Call-only since 2026-12-17: she books a short call with Yoly, nothing is paid on this page (the deposit-back line is gone).
+ * Anything we have no confirmed answer for (exact street, parking, touch-up price, refunds) goes to a text with Sofía.
  * Shows only while #s-book or #s-pay is on screen, asleep in the corner; wakes once per visit with a ding (see wake()).
  * PostHog: sofia_open {from: fab | sleeping | wake | tease}, sofia_q.
  */
@@ -13,8 +14,7 @@
   const L = (es, en) => (EN ? en : es);
   const C = window.STUDIO || {};
   const PRICE = Number(C.price) || 397;
-  const DEP = Number(C.deposit) || 50;
-  const REST = PRICE - DEP;
+  const REG = Number(C.regularPrice) || 0;
   const SMS = 'sms:+18312738899';
   const SMS_TXT = '(831) 273-8899';
   // Her Google Business Profile (opens the listing, whatever street it shows).
@@ -30,20 +30,20 @@
       L('Es pigmento suave en capas que realza tu ceja natural: efecto de sombra suave, cejas más llenas y definidas.\n\nLos primeros días se ven más intensas y luego se suavizan mientras sanan.',
         'It’s soft, layered pigment that enhances your natural brow: a soft shaded look, fuller and more defined.\n\nThey look darker the first few days, then soften as they heal.')],
     ['forma', L('¿Y si no me gusta la forma?', 'What if I don’t like the shape?'),
-      L('Primero se hace el diseño de tus cejas. Si no te encanta el diseño, no seguimos y te devolvemos el depósito.',
-        'Your brow design comes first. If you don’t love the design, we stop and refund your deposit.')],
+      L('Primero se hace el diseño de tus cejas. Si tienes dudas sobre la forma, platícalo con Yoly en tu llamada.',
+        'Your brow design comes first. If you have questions about the shape, talk it over with Yoly on your call.')],
     ['dura', L('¿Cuánto duran?', 'How long do they last?'),
       L('Normalmente de 1 a 3 años, según tu tipo de piel y tus cuidados. Después de sanar, Yoly revisa el resultado y te dice si conviene un retoque (se cobra aparte).',
         'Usually 1 to 3 years, depending on your skin type and aftercare. Once it heals, Yoly reviews the result and tells you if a touch-up makes sense (billed separately).')],
-    ['pago', L('¿Cuánto pago hoy?', 'How much do I pay today?'),
-      L(`Para apartar tu cita, hoy solo $${DEP}. Se descuentan del total de $${PRICE}: el día de tu cita pagas $${REST} al terminar, en efectivo, Zelle o Venmo.\n\nSi prefieres la llamada gratis con Yoly, hoy no pagas nada.`,
-        `To hold your appointment, just $${DEP} today. It comes off the $${PRICE} total: you pay $${REST} at the end of your visit, by cash, Zelle or Venmo.\n\nIf you’d rather have the free call with Yoly, you pay nothing today.`)],
-    ['deposito', L('¿Me devuelven el depósito?', 'Is the deposit refundable?'),
-      L('Tu depósito se descuenta del total. Si no te encanta el diseño, no seguimos y te devolvemos el depósito. Para cualquier otro caso, escríbeme por texto: {sms}',
-        'Your deposit comes off the total. If you don’t love the design, we stop and refund it. For anything else, text me: {sms}')],
-    ['cambio', L('¿Y si necesito cambiar mi cita?', 'What if I need to reschedule?'),
-      L('Puedes cambiar tu fecha una vez, avisando 48 horas antes. Escríbeme por texto y lo vemos: {sms}',
-        'You can move your date once with 48 hours’ notice. Text me and we’ll sort it out: {sms}')],
+    ['pago', L('¿Tengo que pagar algo hoy?', 'Do I pay anything today?'),
+      L(`No. Hoy no pagas nada: solo eliges la hora de tu llamada corta con Yoly (15 min). El servicio cuesta $${PRICE}${REG > PRICE ? ' (normal $' + REG + ')' : ''}.`,
+        `No. You pay nothing today: you just pick a time for your short call with Yoly (15 min). The service is $${PRICE}${REG > PRICE ? ' (regularly $' + REG + ')' : ''}.`)],
+    ['llamada', L('¿Qué pasa en la llamada?', 'What happens on the call?'),
+      L('Yoly te llama a la hora que elijas. Son 15 minutos y sin compromiso: resuelve tus dudas, revisa tu caso y, si quieres, te da tu cita.',
+        'Yoly calls you at the time you pick. It’s 15 minutes, no commitment: she answers your questions, looks at your case and, if you like, books your appointment.')],
+    ['cambio', L('¿Y si necesito cambiar la hora?', 'What if I need another time?'),
+      L('Escríbeme por texto y lo vemos contigo: {sms}',
+        'Text me and we’ll sort it out with you: {sms}')],
     ['retoque', L('¿El retoque está incluido?', 'Is the touch-up included?'),
       L(`Los $${PRICE} son tu sesión. Después de sanar, Yoly revisa el resultado y te dice si conviene un retoque, que se cobra aparte.`,
         `The $${PRICE} is your session. Once it heals, Yoly reviews the result and tells you if a touch-up makes sense; it’s billed separately.`)],
@@ -54,8 +54,8 @@
       L('Yoly está certificada en Microblading y Powder Brows, ha atendido a más de 500 clientas y tiene 5.0 estrellas en Google. {reviews}',
         'Yoly is certified in Microblading and Powder Brows, has served 500+ clients and has a 5.0 rating on Google. {reviews}')],
     ['antes', L('Ya me hice cejas antes', 'I’ve had brows done before'),
-      L('Si ya te hiciste microblading o cejas y casi no se nota, puedes apartar normal y Yoly lo revisa contigo. Si todavía se nota bastante, lo mejor es una llamada gratis de 15 min con Yoly para revisar tu caso antes de pagar nada.',
-        'If you had microblading or brows done and it’s barely visible, you can book as usual and Yoly checks it with you. If it’s still quite visible, a free 15-min call with Yoly to check your case is best before paying anything.')],
+      L('No hay problema. Cuéntaselo a Yoly en tu llamada: revisa tu caso antes de darte cita.',
+        'No problem. Tell Yoly on your call: she looks at your case before booking you.')],
     ['quien', L('¿Quién no puede hacérselo?', 'Who can’t get it done?'),
       L('Depende de tu piel y tu salud. No se hace durante embarazo o lactancia; algunos medicamentos, condiciones de salud o problemas de piel en la ceja son razón para esperar. Yoly lo revisa contigo.',
         'It depends on your skin and your health. It isn’t done during pregnancy or breastfeeding; some medications, health conditions or skin issues on the brow are a reason to wait. Yoly reviews it with you.')],
@@ -119,7 +119,7 @@
     if (onBook() && call && !call.hidden) {
       const c = document.createElement('button');
       c.type = 'button';
-      c.textContent = L('Prefiero una llamada gratis con Yoly', 'I’d rather have a free call with Yoly');
+      c.textContent = L('Prefiero una llamada con Yoly', 'I’d rather have a call with Yoly');
       c.addEventListener('click', () => { ph('sofia_q', { q: 'call' }); close(); call.click(); });
       chips.appendChild(c);
     }
@@ -159,7 +159,7 @@
     if (!opened) {
       opened = true;
       bubble('bot', from === 'wake'
-        ? L('¡Hola! Soy Sofía, la asistente de Yoly 👋 ¿Tienes alguna duda antes de apartar? Toca tu pregunta y te respondo al momento.', 'Hi! I’m Sofía, Yoly’s assistant 👋 Any questions before you book? Tap one and I’ll answer right away.')
+        ? L('¡Hola! Soy Sofía, la asistente de Yoly 👋 ¿Tienes alguna duda antes de agendar tu llamada? Toca tu pregunta y te respondo al momento.', 'Hi! I’m Sofía, Yoly’s assistant 👋 Any questions before you book your call? Tap one and I’ll answer right away.')
         : L('¡Hola! Soy Sofía, la asistente de Yoly 👋 Toca tu duda y te respondo al momento.', 'Hi! I’m Sofía, Yoly’s assistant 👋 Tap your question and I’ll answer right away.'));
     }
     renderChips();
