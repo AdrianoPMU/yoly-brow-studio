@@ -2,6 +2,11 @@
 
 Branch: `feat/yoly-invierno-ads` · Notas: `campaigns/2026-12-invierno/README.md`
 
+## /promo call-only (Dec 17)
+- LIVE 2026-12-17: /promo/ (ES+EN) is call-only: deposit 0, short call with Yoly herself (no Sol), call+text consent box required (consentVersion 20261216call). $397 unchanged. Worker yoly-ombre version cd49cb69. main = 28d1e6b = live.
+- /promo/graba/ videos (8 git-ignored mp4s in ~/Developer/yoly-brow-studio) were already missing on live before this deploy; a deploy from that checkout would restore them.
+- privacy page still says the $50 deposit is processed by Square.
+
 ## /promo restore (Dec 16)
 - `main` now holds everything: required text consent, $50 deposit ($347 on the day), Yoly makes the free call, 500+ / 5 stars, new before/afters. Deploy /promo ONLY from `main`, and diff live against it first.
 - `feature/solid-tracking` and `feature/promo-v8` don't have these: merge `main` into them before any deploy.
